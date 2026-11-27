@@ -17,18 +17,37 @@ enum Snapshot {
             }
             return 0
         }
+        // --resume Name: start a session as if the journey had last visited that star.
+        func makeVoyage() -> Voyage {
+            let seed = value("--seed").flatMap { UInt64($0) } ?? MetalContext.skySeed
+            guard let name = value("--resume"), let catalog = StarCatalog.shared,
+                  let star = catalog.named.first(where: { $0.name == name }),
+                  let suite = UserDefaults(suiteName: "starfield-snapshot-\(ProcessInfo.processInfo.processIdentifier)")
+            else { return Voyage(seed: seed) }
+            let journey = Journey(defaults: suite)
+            journey.visited(star: star.index)
+            _ = journey.beginSession()
+            return Voyage(seed: seed, journey: journey)
+        }
+
         // --trace start end: print where the close stars appear on screen, each frame.
         if let index = arguments.firstIndex(of: "--trace"), index + 2 < arguments.count,
            let start = Double(arguments[index + 1]), let end = Double(arguments[index + 2]) {
-            let voyage = Voyage(seed: value("--seed").flatMap { UInt64($0) } ?? MetalContext.skySeed)
+            let voyage = makeVoyage()
             voyage.alwaysPlanets = arguments.contains("--planets")
             let fps = 60.0
+            var lastCaption = 0
             let focal = 540 / tan(Double(WindowOffset.verticalFOV) / 2)
             var t = 0.0
             while t < end {
                 voyage.step(by: 1 / fps)
                 t += 1 / fps
+                if let caption = voyage.caption, caption.id != lastCaption {
+                    lastCaption = caption.id
+                    if t >= start { print(String(format: "%7.3f CAPTION %@ — %@", t, caption.title, caption.detail)) }
+                }
                 guard t >= start else { continue }
+                if arguments.contains("--captions-only") { continue }
                 let frame = voyage.frame(shutter: 1 / fps)
                 var line = String(format: "%7.3f %-40@", t, voyage.status as NSString)
                 if arguments.contains("--speed"), let trip = voyage.trip {
@@ -57,7 +76,7 @@ enum Snapshot {
             return 0
         }
         guard let path = value("--snapshot") else {
-            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--encounter nebula|comet|asteroids|blackHole [--after s]] [--planets] [--hole elevation,distance] [--seed n] [--frames n] [--bench]")
+            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--encounter nebula|comet|asteroids|blackHole [--after s]] [--planets] [--hole elevation,distance] [--seed n] [--frames n] [--resume Star] [--captions] [--bench]")
             print("       --schedule   (list the first maneuvers)")
             return 2
         }
@@ -73,7 +92,7 @@ enum Snapshot {
             return 1
         }
 
-        let voyage = Voyage(seed: value("--seed").flatMap { UInt64($0) } ?? MetalContext.skySeed)
+        let voyage = makeVoyage()
         // --planets: every star has a planet (for testing).
         voyage.alwaysPlanets = arguments.contains("--planets")
         let fps = 60.0
@@ -168,12 +187,23 @@ enum Snapshot {
             print("Wrote \(count) frames to \(base)-NNNN.png — \(voyage.status)")
             return 0
         }
-        guard writePNG(texture, to: path) else { return 1 }
+        // --captions: draw the current caption over the frame.
+        var overlay: CaptionOverlay?
+        if arguments.contains("--captions"), let caption = voyage.caption {
+            let captions = CaptionOverlay()
+            captions.layout(size: CGSize(width: CGFloat(width) / CGFloat(scale), height: CGFloat(height) / CGFloat(scale)),
+                            scale: CGFloat(scale))
+            captions.show(caption, animated: false)
+            overlay = captions
+            print("Caption: \(caption.title) — \(caption.detail)")
+        }
+        guard writePNG(texture, to: path, overlay: overlay, scale: CGFloat(scale)) else { return 1 }
         print("Wrote \(path) (GPU \(String(format: "%.2f", gpuMilliseconds)) ms) — \(voyage.status)")
         return 0
     }
 
-    private static func writePNG(_ texture: MTLTexture, to path: String) -> Bool {
+    private static func writePNG(_ texture: MTLTexture, to path: String,
+                                 overlay: CaptionOverlay? = nil, scale: CGFloat = 1) -> Bool {
         let width = texture.width, height = texture.height
         let bytesPerRow = width * 4
         var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
@@ -188,7 +218,16 @@ enum Snapshot {
               let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL,
                                                                 UTType.png.identifier as CFString, 1, nil)
         else { return false }
-        CGImageDestinationAddImage(destination, image, nil)
+        var final = image
+        if let overlay, let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                                bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue) {
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            context.scaleBy(x: scale, y: scale)
+            overlay.layer.render(in: context)
+            final = context.makeImage() ?? image
+        }
+        CGImageDestinationAddImage(destination, final, nil)
         return CGImageDestinationFinalize(destination)
     }
 }

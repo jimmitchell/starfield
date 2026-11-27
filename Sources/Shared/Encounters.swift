@@ -88,6 +88,8 @@ struct Encounter: Sendable {
     var age: Double = 0
     /// Set once the ship has flown past the aim point.
     var passed = false
+    /// Set once its caption has been posted.
+    var announced = false
 
     var kind: EncounterKind {
         switch body {

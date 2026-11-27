@@ -17,9 +17,12 @@ final class StarfieldSaverView: ScreenSaverView {
     private static var liveViews: [WeakSaverView] = []
 
     override init?(frame: NSRect, isPreview: Bool) {
-        metalView = StarfieldMetalView(frame: NSRect(origin: .zero, size: frame.size))
         let moduleName = Bundle(for: StarfieldSaverView.self).bundleIdentifier ?? "org.jimmitchell.Starfield"
         defaults = ScreenSaverDefaults(forModuleWithName: moduleName) ?? .standard
+        // The journey lives in the saver's own defaults. The small preview in
+        // System Settings doesn't record one.
+        if !isPreview, Journey.defaults == nil { Journey.defaults = defaults }
+        metalView = StarfieldMetalView(frame: NSRect(origin: .zero, size: frame.size))
         super.init(frame: frame, isPreview: isPreview)
 
         animationTimeInterval = 1.0 / 30 // unused: the Metal view has its own display link
@@ -75,6 +78,7 @@ final class StarfieldSaverView: ScreenSaverView {
     @objc private func systemScreenSaverWillStop(_ notification: Notification) {
         guard !isPreview else { return }
         metalView.stopAnimating()
+        Voyage.shared.saveJourney()
     }
 
     private func retireOlderInstances() {
@@ -93,7 +97,9 @@ final class StarfieldSaverView: ScreenSaverView {
     }
 
     private func applySettings() {
-        metalView.style = StarfieldSettings(defaults: defaults).style
+        let settings = StarfieldSettings(defaults: defaults)
+        metalView.style = settings.style
+        metalView.showsCaptions = settings.captions
     }
 
     // MARK: Options

@@ -4,7 +4,7 @@ import AppKit
 ///
 /// Window mode keys: ⌘1 Cinematic, ⌘2 Classic, ⌘[ / ⌘] look left / right,
 /// ⌘0 look forward, ⌘J warp now, ⌘N next maneuver, ⌘E show a set piece,
-/// ⌘P planet at every star, ⌃⌘F full screen.
+/// ⌘P planet at every star, ⌘R new session, ⌘T captions, ⌃⌘F full screen.
 ///
 /// Snapshot mode (no window), for checking frames from the command line:
 ///
@@ -36,9 +36,11 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
     private var settings = StarfieldSettings(defaults: .standard)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Journey.defaults = .standard
         buildMenu()
         starView = StarfieldMetalView(frame: NSRect(x: 0, y: 0, width: 1280, height: 720))
         starView.style = settings.style
+        starView.showsCaptions = settings.captions
         window = NSWindow(
             contentRect: starView.frame,
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -87,6 +89,8 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
             item.target = self
         }
         viewMenu.addItem(.separator())
+        viewMenu.addItem(withTitle: "Captions", action: #selector(toggleCaptions(_:)), keyEquivalent: "t").target = self
+        viewMenu.addItem(.separator())
         let looks: [(String, String, Int)] = [("Look Left", "[", -1), ("Look Forward", "0", 0), ("Look Right", "]", 1)]
         for (title, key, tag) in looks {
             let item = viewMenu.addItem(withTitle: title, action: #selector(chooseLook(_:)), keyEquivalent: key)
@@ -105,6 +109,8 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         flightMenu.addItem(withTitle: "Next Maneuver", action: #selector(nextManeuver(_:)), keyEquivalent: "n").target = self
         flightMenu.addItem(withTitle: "Show a Set Piece", action: #selector(showSetPiece(_:)), keyEquivalent: "e").target = self
         flightMenu.addItem(withTitle: "Planet at Every Star", action: #selector(togglePlanets(_:)), keyEquivalent: "p").target = self
+        flightMenu.addItem(.separator())
+        flightMenu.addItem(withTitle: "New Session", action: #selector(newSession(_:)), keyEquivalent: "r").target = self
         flightItem.submenu = flightMenu
         main.addItem(flightItem)
 
@@ -133,6 +139,23 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         Voyage.shared.alwaysPlanets.toggle()
     }
 
+    @objc private func toggleCaptions(_ sender: Any?) {
+        settings.captions.toggle()
+        settings.save(to: .standard)
+        starView.showsCaptions = settings.captions
+    }
+
+    /// Start the next session now, as if the screen saver had stopped and started.
+    @objc private func newSession(_ sender: Any?) {
+        let planets = Voyage.shared.alwaysPlanets
+        Voyage.startNewSession()
+        Voyage.shared.alwaysPlanets = planets
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        Voyage.shared.saveJourney()
+    }
+
     @objc private func chooseLook(_ sender: NSMenuItem) {
         let aspect = Float(starView.bounds.width / max(starView.bounds.height, 1))
         let hfov = WindowOffset.horizontalFOV(aspect: aspect)
@@ -142,6 +165,9 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(chooseStyle(_:)) {
             item.state = item.tag == settings.style.rawValue ? .on : .off
+        }
+        if item.action == #selector(toggleCaptions(_:)) {
+            item.state = settings.captions ? .on : .off
         }
         if item.action == #selector(togglePlanets(_:)) {
             item.state = Voyage.shared.alwaysPlanets ? .on : .off

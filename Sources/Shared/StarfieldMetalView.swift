@@ -7,7 +7,11 @@ import QuartzCore
 @MainActor
 final class StarfieldMetalView: NSView {
     let renderer: StarfieldRenderer?
-    var voyage: Voyage = .shared
+    var voyage: Voyage { Voyage.shared }
+    /// Show captions (only on the forward-facing display).
+    var showsCaptions = false
+    private let captions = CaptionOverlay()
+    private var shownCaption: (voyage: ObjectIdentifier, id: Int)?
 
     var style: StarfieldStyle {
         get { renderer?.style ?? .cinematic }
@@ -29,6 +33,7 @@ final class StarfieldMetalView: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
+        layer?.addSublayer(captions.layer)
     }
 
     @available(*, unavailable)
@@ -78,12 +83,14 @@ final class StarfieldMetalView: NSView {
         if metalLayer.drawableSize != size {
             metalLayer.drawableSize = size
         }
+        captions.layout(size: bounds.size, scale: scale)
     }
 
     // MARK: Animation
 
     func startAnimating() {
         guard displayLink == nil, renderer != nil else { return }
+        Voyage.beginSessionIfIdle()
         let link = displayLink(target: self, selector: #selector(displayLinkFired(_:)))
         link.add(to: .main, forMode: .common)
         displayLink = link
@@ -92,6 +99,21 @@ final class StarfieldMetalView: NSView {
     func stopAnimating() {
         displayLink?.invalidate()
         displayLink = nil
+        voyage.saveJourney()
+        captions.hide()
+        shownCaption = nil
+    }
+
+    private func updateCaption() {
+        let forward = windowOffset.yaw == 0 && windowOffset.pitch == 0
+        guard showsCaptions, forward, let caption = voyage.caption else {
+            if shownCaption != nil { captions.hide(); shownCaption = nil }
+            return
+        }
+        let key = (ObjectIdentifier(voyage), caption.id)
+        guard shownCaption.map({ $0.voyage != key.0 || $0.id != key.1 }) ?? true else { return }
+        shownCaption = key
+        captions.show(caption)
     }
 
     /// Set STARFIELD_FRAME_LOG to a file path to record each frame's timing
@@ -103,7 +125,9 @@ final class StarfieldMetalView: NSView {
     }()
 
     @objc private func displayLinkFired(_ link: CADisplayLink) {
+        Voyage.markActive()
         voyage.advance(toHostTime: link.targetTimestamp)
+        updateCaption()
         let shutter = max(link.targetTimestamp - link.timestamp, 1.0 / 120)
         let ship = voyage.frame(shutter: shutter)
         if let log = Self.frameLog {

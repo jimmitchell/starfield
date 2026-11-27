@@ -3,11 +3,12 @@
 A macOS screen saver that flies you through the stars, in the spirit of the
 classic Mac screen savers, but with more to see along the way.
 
-**Status:** step 4 of 6. The ship starts in the outer solar
+**Status:** step 5 of 6. The ship starts in the outer solar
 system, falls past the Sun, and flies between real, named stars. Every few
 minutes it warps out to generated deep space, where it comes across nebulae,
 comets, asteroid fields and black holes, and later returns to a different part
-of the real sky. About half the stars it visits have a giant planet, often ringed.
+of the real sky. About half the stars it visits have a giant planet, often ringed. The
+journey carries on from one session to the next, on a new route each night.
 
 ## Features
 
@@ -50,6 +51,15 @@ of the real sky. About half the stars it visits have a giant planet, often ringe
   the stars stretch into streaks as the view widens, then hyperspace, then a
   burst of light as the ship arrives. Coming home, it drops out of hyperspace
   with a named star dead ahead.
+- **A journey that continues:** the screen saver remembers how far the ship
+  has come and which stars it has visited. The first session starts at the
+  Sun; each later one drops out of hyperspace near the last star visited and
+  carries on, favoring stars it hasn't seen. The route is new each night (a
+  night runs from noon to noon) and differs from session to session.
+- **Captions (optional, off by default):** a quiet line of text in the lower
+  left of the main display names each star as the ship heads for it (its
+  constellation, distance from the Sun and kind of star), each planet, region
+  and sight, and opens each session with how far the journey has come.
 - Rendered with Metal and paced by each display's own refresh rate, including
   ProMotion. A frame takes 0.6–1.5 ms of GPU time on a 6K display, and about
   3 ms inside a nebula or near a black hole.
@@ -57,7 +67,7 @@ of the real sky. About half the stars it visits have a giant planet, often ringe
 Nebulae, comets, asteroids, planets and black holes appear in the Cinematic
 style only; Classic stays plain.
 
-Planned: a journey that continues between sessions; full Options panel; signed
+Planned: full Options panel (including starting a journey over); signed
 releases.
 
 ## Requirements
@@ -76,7 +86,8 @@ scripts/build.sh Release    # universal (Apple silicon + Intel) build
 scripts/install.sh          # build and copy Starfield.saver to ~/Library/Screen Savers
 ```
 
-Then choose **Starfield** in System Settings › Screen Saver. To pick a style, click **Options…**.
+Then choose **Starfield** in System Settings › Screen Saver. To pick a style or turn on
+captions, click **Options…**.
 After reinstalling, quit and reopen System Settings so the new version loads.
 
 ## Preview app
@@ -92,6 +103,8 @@ for development than going through System Settings.
 | ⌘N | Next maneuver, or next star |
 | ⌘E | Show a set piece (warps to deep space first if needed) |
 | ⌘P | Planet at every star (on/off) |
+| ⌘T | Captions (on/off) |
+| ⌘R | New session (as if the screen saver stopped and started) |
 | ⌃⌘F | Full screen |
 
 The window title shows where the ship is headed, or the deep-space region,
@@ -109,6 +122,9 @@ preview="build/Debug/Starfield Preview.app/Contents/MacOS/Starfield Preview"
 "$preview" --snapshot planet.png --time 50 --planets           # every star has a planet
 "$preview" --snapshot hole.png --encounter blackHole --after 18
 "$preview" --snapshot hole.png --hole 3,30   # test black hole: 3° above its disk, 30 Schwarzschild radii away
+"$preview" --snapshot cap.png --time 21 --captions  # draw the current caption too
+"$preview" --trace 0 600 --captions-only            # list the captions of a flight
+"$preview" --trace 0 120 --captions-only --resume Vega  # a later session, picking up near Vega
 "$preview" --schedule                                 # list the upcoming maneuvers
 "$preview" --trace 40 60    # each frame from 40 to 60 s: where nearby stars appear (--quat, --speed add more)
 "$preview" --snapshot f.png --time 40 --frames 120  # 120 consecutive frames: f-0000.png …
@@ -123,7 +139,7 @@ A flight is chosen from a seed, so the same options always render the same frame
 | Path | Contents |
 | --- | --- |
 | `project.yml` | XcodeGen spec; generates `Starfield.xcodeproj` |
-| `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, set pieces, planets, regions, settings |
+| `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, set pieces, planets, journey, captions, regions, settings |
 | `Resources/Catalog` | Real star catalog (CC BY-SA 4.0, derived from HYG) |
 | `Sources/Saver` | `ScreenSaverView` subclass and Options sheet |
 | `Sources/Preview` | Preview app and snapshot mode |
@@ -138,6 +154,9 @@ which has long-standing bugs. Starfield works around them:
   also listens for the `com.apple.screensaver.willstop` notification and stops rendering.
 - Old view instances are never released, and each session adds more. When a
   new instance starts on a display, older ones on that display stop rendering.
+- The host process can outlive a session, so a new session starts whenever
+  drawing resumes after more than 30 seconds idle. The journey is saved every
+  20 seconds and whenever the screen saver stops.
 
 ## Star catalog
 

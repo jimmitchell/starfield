@@ -59,6 +59,8 @@ struct Navigator: Sendable {
     let catalog: StarCatalog
     private var rng: SplitMix64
     private var recent: [Int] = []
+    /// Stars visited on earlier legs of the journey; they're picked less often.
+    var visited: Set<Int> = []
 
     init(catalog: StarCatalog, seed: UInt64) {
         self.catalog = catalog
@@ -68,8 +70,8 @@ struct Navigator: Sendable {
     /// Pick a destination near `position`: closer and more luminous stars are
     /// likelier, and recently visited ones are skipped.
     mutating func chooseDestination(from position: SIMD3<Double>) -> NamedStar? {
-        if recent.isEmpty {
-            // The first trip goes somewhere famous.
+        if recent.isEmpty, visited.isEmpty {
+            // The first trip of a journey goes somewhere famous.
             let famous = ["Rigil Kentaurus", "Sirius", "Procyon", "Altair", "Vega", "Fomalhaut"]
             let choices = catalog.destinations.filter { famous.contains($0.name) }
             if let first = choices.randomElement(using: &rng) {
@@ -85,7 +87,8 @@ struct Navigator: Sendable {
             guard distance > 3 * ly, distance < 400 * ly else { continue }
             let nearness = 1 / pow(1 + distance / (60 * ly), 2)
             let brilliance = 1 + min(max(-star.absoluteMagnitude, 0), 8) * 0.3
-            candidates.append((named, nearness * brilliance))
+            let novelty = visited.contains(named.index) ? 0.15 : 1
+            candidates.append((named, nearness * brilliance * novelty))
         }
         guard !candidates.isEmpty else {
             recent.removeAll()
@@ -107,7 +110,9 @@ struct Navigator: Sendable {
     mutating func randomDestination() -> NamedStar? {
         let candidates = catalog.destinations.filter { !recent.contains($0.index) }
         guard !candidates.isEmpty else { return catalog.destinations.randomElement(using: &rng) }
-        let weights = candidates.map { 1 + min(max(-catalog.star($0).absoluteMagnitude, 0), 8) * 0.5 }
+        let weights = candidates.map {
+            (1 + min(max(-catalog.star($0).absoluteMagnitude, 0), 8) * 0.5) * (visited.contains($0.index) ? 0.15 : 1)
+        }
         var pick = Double.random(in: 0..<weights.reduce(0, +), using: &rng)
         for (named, weight) in zip(candidates, weights) {
             if pick < weight {

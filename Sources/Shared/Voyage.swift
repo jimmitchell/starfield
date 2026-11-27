@@ -124,7 +124,39 @@ struct CometFrame {
 /// with the maneuvers chosen by `FlightDirector`), linked by warp jumps.
 @MainActor
 final class Voyage {
-    static let shared = Voyage(seed: MetalContext.skySeed)
+    /// The voyage every display shows. A new one starts each session.
+    private(set) static var shared: Voyage = newSession()
+    private static var lastActive: CFTimeInterval = 0
+    /// How long the screen saver must be idle before the next start counts as a new session.
+    private static let sessionGap: CFTimeInterval = 30
+
+    /// Call when a display starts drawing: after a long enough pause, a new
+    /// session begins (the saver's process can live across many sessions).
+    static func beginSessionIfIdle() {
+        let now = CACurrentMediaTime()
+        // Also start over if the journey became available after this voyage
+        // began (the System Settings thumbnail doesn't record one).
+        if (lastActive > 0 && now - lastActive > sessionGap) || (shared.journey == nil && Journey.shared != nil) {
+            startNewSession()
+        }
+        lastActive = now
+    }
+
+    /// Call each frame while drawing.
+    static func markActive() {
+        lastActive = CACurrentMediaTime()
+    }
+
+    /// End this session (saving the journey) and start the next.
+    static func startNewSession() {
+        shared.saveJourney()
+        shared = newSession()
+    }
+
+    private static func newSession() -> Voyage {
+        guard let journey = Journey.shared else { return Voyage(seed: MetalContext.skySeed) }
+        return Voyage(seed: journey.beginSession(), journey: journey)
+    }
 
     enum Phase { case realSky, deepSpace }
     private enum WarpTarget { case deepSpace, home }
@@ -201,7 +233,21 @@ final class Voyage {
 
     private var lastHostTime: CFTimeInterval?
 
-    init(seed: UInt64) {
+    private let journey: Journey?
+    private var journeySaveTimer: Double = 0
+    /// Where a resumed journey picks up: the next star is chosen near this one.
+    private var resumeStar: Int?
+    /// The caption for what the ship is passing; `id` changes with each new one.
+    private(set) var caption: Caption?
+    private var captionCount = 0
+    /// Captions wait their turn, so one isn't replaced before it can be read.
+    private var captionQueue: [Caption] = []
+    private var captionShownAt: Double = -.infinity
+    /// Set once the current leg's planet has been named.
+    private var planetAnnounced = false
+
+    init(seed: UInt64, journey: Journey? = nil) {
+        self.journey = journey
         director = FlightDirector(seed: seed)
         rng = SplitMix64(seed: seed ^ 0x5E61_0700_0000_0002)
         scheduler = EncounterScheduler(seed: seed)
@@ -209,7 +255,12 @@ final class Voyage {
         maneuver = director.next()
         if let catalog = StarCatalog.shared {
             navigator = Navigator(catalog: catalog, seed: seed)
-            beginAtSol(catalog)
+            navigator?.visited = Set(journey?.record.starsVisited ?? [])
+            if let journey, let last = journey.record.lastStar, last < catalog.stars.count {
+                resume(near: last, journey: journey)
+            } else {
+                beginAtSol(catalog)
+            }
         } else {
             // Without the catalog, stay in deep space.
             region = Region.random(differentFrom: .home, using: &rng)
@@ -289,6 +340,17 @@ final class Voyage {
     func step(by dt: Double) {
         elapsed += dt
         encounter?.age += dt
+        showNextCaption()
+        if let journey {
+            // Hyperspace isn't counted as it's flown; a jump between real
+            // places counts its straight-line distance on arrival instead.
+            if warpSequence == nil { journey.traveled(units: speed * dt) }
+            journeySaveTimer += dt
+            if journeySaveTimer > 20 {
+                journeySaveTimer = 0
+                journey.save()
+            }
+        }
         var targets = FlightTargets(speed: speed)
         var turnSmoothing = 2.5
 
@@ -486,6 +548,59 @@ final class Voyage {
         tripsLeft = 1 + Int.random(in: 2...4, using: &rng)
         phase = .realSky
         region = .home
+        post(Describe.sun())
+    }
+
+    /// Pick the journey up where the last session left off: start in
+    /// hyperspace and drop out near a star close to the last one visited.
+    private func resume(near index: Int, journey: Journey) {
+        resumeStar = index
+        if let catalog = StarCatalog.shared { position = catalog.stars[index].position }
+        phase = .deepSpace
+        region = .home
+        deepSpaceRemaining = .infinity
+        var sequence = WarpSequence(hyperspaceDuration: .random(in: 2.5...3.5, using: &rng),
+                                    startSpeed: FlightDirector.cruiseSpeed)
+        _ = sequence.advance(by: WarpSequence.chargeDuration + WarpSequence.accelerateDuration)
+        warpSequence = sequence
+        warpTarget = .home
+        speed = sequence.speed
+        post(Describe.journey(journey.record))
+    }
+
+    /// Save the journey now (when the screen saver stops).
+    func saveJourney() {
+        journey?.save()
+    }
+
+    private func post(_ new: Caption) {
+        captionQueue.append(new)
+        // Only the latest two matter if several pile up.
+        if captionQueue.count > 2 { captionQueue.removeFirst() }
+        showNextCaption()
+    }
+
+    private func showNextCaption() {
+        guard !captionQueue.isEmpty else { return }
+        let spacing = (caption?.hold ?? 0) + CaptionOverlay.fadeIn + 0.8
+        guard elapsed - captionShownAt >= spacing else { return }
+        captionCount += 1
+        var next = captionQueue.removeFirst()
+        next.id = captionCount
+        caption = next
+        captionShownAt = elapsed
+    }
+
+    /// Name the destination of a new leg. On the way to a star's planet the
+    /// star is named first; the planet is named as the ship nears it.
+    private func announce(_ trip: Trip) {
+        guard let named = trip.destination, let catalog = StarCatalog.shared else { return }
+        planetAnnounced = false
+        if named.index == catalog.sol?.index {
+            post(Describe.sun())
+        } else {
+            post(Describe.star(named, catalog: catalog))
+        }
     }
 
     private func navigate(_ dt: Double) -> FlightTargets {
@@ -495,10 +610,13 @@ final class Voyage {
         if forceNextLeg || trip.isComplete(position: position) {
             forceNextLeg = false
             let leavingPlanet = trip.planet != nil
-            if trip.destination != nil, !leavingPlanet {
-                previousStar = trip.destination
+            if let star = trip.destination, !leavingPlanet {
+                previousStar = star
                 tripsLeft -= 1
+                journey?.visited(star: star.index)
+                navigator.visited.insert(star.index)
             }
+            if leavingPlanet { journey?.passedPlanet() }
             if let lastTarget { handoff = (lastTarget, targetSpin, 0) }
             legAge = 0
             if leavingPlanet, let star = trip.destination {
@@ -513,6 +631,13 @@ final class Voyage {
             }
             self.navigator = navigator
             self.trip = trip
+            // After a planet the star has already been named.
+            if !leavingPlanet { announce(trip) }
+        }
+        if let planet = trip.planet, !planetAnnounced,
+           simd_distance(position, trip.aimPoint) < trip.lingerDistance * 2, let star = trip.destination {
+            planetAnnounced = true
+            post(Describe.planet(planet, star: star.name))
         }
 
         // Leaving for deep space: warp once the ship is back up to cruising speed.
@@ -663,6 +788,11 @@ final class Voyage {
         }
         if !current.passed, simd_dot(current.aimPoint - position, forward) < 0 {
             current.passed = true
+            journey?.saw(current.kind)
+        }
+        if !current.announced, current.visibility(from: position) > 0.6 {
+            current.announced = true
+            post(Describe.setPiece(current.kind))
         }
         if current.passed, simd_distance(position, current.center) > current.fadeFar {
             encounter = nil
@@ -764,6 +894,7 @@ final class Voyage {
             trip = nil
             previousStar = nil
             planets.removeAll()
+            post(Describe.region(region))
             // Often there's something to see the moment the ship arrives.
             encounter = nil
             pendingRegionHop = false
@@ -774,15 +905,30 @@ final class Voyage {
             }
             pendingEncounter = nil
         case .home:
-            guard var navigator, let destination = navigator.randomDestination() else { return }
+            var chosen: NamedStar?
+            if var navigator {
+                if let index = resumeStar, let catalog = StarCatalog.shared {
+                    chosen = navigator.chooseDestination(from: catalog.stars[index].position)
+                } else {
+                    chosen = navigator.randomDestination()
+                }
+                self.navigator = navigator
+            }
+            resumeStar = nil
+            guard var navigator, let destination = chosen else { return }
             let star = navigator.catalog.star(destination)
+            let jumpedFrom = position
             // Arrive a few light-years short of the star, allowing for the
             // distance covered while slowing from warp speed.
             let distance = Double.random(in: 6...14, using: &rng) * StarCatalog.unitsPerLightYear
             position = star.position - forward * (distance + WarpSequence.arrivalRunOut)
+            // From the deep-space excursion this measures from wherever the ship
+            // drifted; on a resumed session, from the last star visited.
+            journey?.traveled(units: simd_distance(jumpedFrom, position))
             planets.removeAll()
             trip = plannedTrip(to: destination, navigator: &navigator, departureEase: .greatestFiniteMagnitude / 4)
             self.navigator = navigator
+            if let trip { announce(trip) }
             previousStar = nil
             encounter = nil
             tripsLeft = Int.random(in: 2...4, using: &rng)

@@ -1,11 +1,13 @@
 import AppKit
 
 /// The Options sheet shown from System Settings › Screen Saver.
-/// Step 1 only has the style; later steps add flight and event settings.
+/// It has the style and captions for now; step 6 adds the rest.
 @MainActor
 final class ConfigureSheetController: NSObject {
     let window: NSWindow
     private let stylePopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let captionsCheckbox = NSButton(checkboxWithTitle: "Name stars and sights as you pass them",
+                                            target: nil, action: nil)
     private var settings: StarfieldSettings
     private let onSave: (StarfieldSettings) -> Void
 
@@ -13,7 +15,7 @@ final class ConfigureSheetController: NSObject {
         self.settings = settings
         self.onSave = onSave
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 120),
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 150),
             styleMask: [.titled],
             backing: .buffered,
             defer: true
@@ -31,7 +33,11 @@ final class ConfigureSheetController: NSObject {
 
         let styleLabel = NSTextField(labelWithString: "Style:")
         styleLabel.alignment = .right
-        let grid = NSGridView(views: [[styleLabel, stylePopUp]])
+        let captionsLabel = NSTextField(labelWithString: "Captions:")
+        captionsLabel.alignment = .right
+        captionsCheckbox.state = settings.captions ? .on : .off
+        let grid = NSGridView(views: [[styleLabel, stylePopUp], [captionsLabel, captionsCheckbox]])
+        grid.rowSpacing = 12
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
         grid.columnSpacing = 8
@@ -64,6 +70,7 @@ final class ConfigureSheetController: NSObject {
 
     @objc private func save(_ sender: Any?) {
         settings.style = StarfieldStyle(rawValue: stylePopUp.selectedTag()) ?? .cinematic
+        settings.captions = captionsCheckbox.state == .on
         onSave(settings)
         close()
     }
