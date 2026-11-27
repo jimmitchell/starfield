@@ -1,0 +1,115 @@
+import AppKit
+import Metal
+import QuartzCore
+
+/// A layer-backed view that renders the voyage with Metal, driven by the
+/// display's own refresh (ProMotion-aware) rather than a fixed timer.
+@MainActor
+final class StarfieldMetalView: NSView {
+    let renderer: StarfieldRenderer?
+    var voyage: Voyage = .shared
+
+    var style: StarfieldStyle {
+        get { renderer?.style ?? .cinematic }
+        set { renderer?.style = newValue }
+    }
+
+    var windowOffset: WindowOffset {
+        get { renderer?.windowOffset ?? .forward }
+        set { renderer?.windowOffset = newValue }
+    }
+
+    private var displayLink: CADisplayLink?
+    private var metalLayer: CAMetalLayer? { layer as? CAMetalLayer }
+
+    var isAnimating: Bool { displayLink != nil }
+
+    override init(frame: NSRect) {
+        renderer = MetalContext.shared.map(StarfieldRenderer.init(context:))
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .never
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func makeBackingLayer() -> CALayer {
+        guard let context = MetalContext.shared else {
+            let fallback = CALayer()
+            fallback.backgroundColor = NSColor.black.cgColor
+            return fallback
+        }
+        let metal = CAMetalLayer()
+        metal.device = context.device
+        metal.pixelFormat = MetalContext.pixelFormat
+        metal.framebufferOnly = true
+        metal.isOpaque = true
+        metal.backgroundColor = NSColor.black.cgColor
+        return metal
+    }
+
+    override var isOpaque: Bool { true }
+
+    // MARK: Sizing
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateDrawableSize()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        updateDrawableSize()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        updateDrawableSize()
+    }
+
+    private var pointScale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+
+    private func updateDrawableSize() {
+        guard let metalLayer else { return }
+        let scale = pointScale
+        metalLayer.contentsScale = scale
+        let size = CGSize(width: max(bounds.width * scale, 1), height: max(bounds.height * scale, 1))
+        if metalLayer.drawableSize != size {
+            metalLayer.drawableSize = size
+        }
+    }
+
+    // MARK: Animation
+
+    func startAnimating() {
+        guard displayLink == nil, renderer != nil else { return }
+        let link = displayLink(target: self, selector: #selector(displayLinkFired(_:)))
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    func stopAnimating() {
+        displayLink?.invalidate()
+        displayLink = nil
+    }
+
+    @objc private func displayLinkFired(_ link: CADisplayLink) {
+        voyage.advance(toHostTime: link.targetTimestamp)
+        let shutter = max(link.targetTimestamp - link.timestamp, 1.0 / 120)
+        render(ship: voyage.frame(shutter: shutter))
+    }
+
+    private func render(ship: ShipFrame) {
+        guard let renderer, let metalLayer,
+              metalLayer.drawableSize.width > 1,
+              let drawable = metalLayer.nextDrawable(),
+              let commandBuffer = renderer.context.queue.makeCommandBuffer() else { return }
+        renderer.encode(ship: ship,
+                        into: drawable.texture,
+                        commandBuffer: commandBuffer,
+                        pointScale: Float(metalLayer.contentsScale))
+        commandBuffer.present(drawable)
+        commandBuffer.commit()
+    }
+}

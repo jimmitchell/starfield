@@ -1,0 +1,472 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		020468DC271C4E38700BA8AE /* Voyage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516EA206BC95951241EE20A5 /* Voyage.swift */; };
+		088D4C119A6481BB0082518D /* StarfieldRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8451C38A21D8622847651C38 /* StarfieldRenderer.swift */; };
+		161FA64F383790DA55ED7426 /* Shaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2882898F2233D47FF29155C7 /* Shaders.swift */; };
+		1933EA74E393902632D9B998 /* Blackbody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831E75C71186384B73CB512D /* Blackbody.swift */; };
+		1C6AD20F302740A590FD426B /* MetalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E04C784C01D99CAE15DA016D /* MetalContext.swift */; };
+		21AA15D5711FD9BCF87D2DD9 /* StarfieldMetalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744636AD0F33C97FB9F03EAE /* StarfieldMetalView.swift */; };
+		21F2B70B291AA5C8F43B0598 /* Voyage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516EA206BC95951241EE20A5 /* Voyage.swift */; };
+		335738C2A9DC71122425CAA0 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */; };
+		49CDEA89EE03A661AC1CEB8C /* StarField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6129A3DFC3FBD684EEFF0E33 /* StarField.swift */; };
+		583D4717E623C2FC3F0B7FB5 /* MetalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E04C784C01D99CAE15DA016D /* MetalContext.swift */; };
+		5E2CDDB1045AF9751DA7F7C2 /* StarfieldMetalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744636AD0F33C97FB9F03EAE /* StarfieldMetalView.swift */; };
+		6C0A25B1B299EE73EB0C0AA6 /* PreviewApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A265A91CCA2DE28FF65C625 /* PreviewApp.swift */; };
+		8585DFB30BABD6A4072F659A /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966522A3752319ECCB5D3E9E /* Snapshot.swift */; };
+		86C205157976E6E8E89BB31A /* StarfieldRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8451C38A21D8622847651C38 /* StarfieldRenderer.swift */; };
+		88C859E8EAC221A69769B212 /* Shaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2882898F2233D47FF29155C7 /* Shaders.swift */; };
+		9538CFAD26606ADF128FE601 /* WindowOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489677DBF103D3146E241BD /* WindowOffset.swift */; };
+		96FF28EF857F31138A4DCEAA /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */; };
+		A1812948BF965474A661344F /* StarfieldSaverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF366B51E774BECF8478BA8 /* StarfieldSaverView.swift */; };
+		AB951122338E2099A5AA7FBB /* Blackbody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831E75C71186384B73CB512D /* Blackbody.swift */; };
+		D09CA2C5E00A383846215F4C /* StarField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6129A3DFC3FBD684EEFF0E33 /* StarField.swift */; };
+		D16287A34D4DA0BCFEBB7261 /* ConfigureSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625CA92A69EFF211A9747A89 /* ConfigureSheetController.swift */; };
+		FB9A04A2BF6CA334FA8F4274 /* WindowOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489677DBF103D3146E241BD /* WindowOffset.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0489677DBF103D3146E241BD /* WindowOffset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowOffset.swift; sourceTree = "<group>"; };
+		2882898F2233D47FF29155C7 /* Shaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shaders.swift; sourceTree = "<group>"; };
+		2CF366B51E774BECF8478BA8 /* StarfieldSaverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarfieldSaverView.swift; sourceTree = "<group>"; };
+		42D093D30F6146382F64A05D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		516EA206BC95951241EE20A5 /* Voyage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voyage.swift; sourceTree = "<group>"; };
+		5A265A91CCA2DE28FF65C625 /* PreviewApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewApp.swift; sourceTree = "<group>"; };
+		6129A3DFC3FBD684EEFF0E33 /* StarField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarField.swift; sourceTree = "<group>"; };
+		625CA92A69EFF211A9747A89 /* ConfigureSheetController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigureSheetController.swift; sourceTree = "<group>"; };
+		744636AD0F33C97FB9F03EAE /* StarfieldMetalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarfieldMetalView.swift; sourceTree = "<group>"; };
+		831E75C71186384B73CB512D /* Blackbody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Blackbody.swift; sourceTree = "<group>"; };
+		8451C38A21D8622847651C38 /* StarfieldRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarfieldRenderer.swift; sourceTree = "<group>"; };
+		8606F0CD1416C2E93768CC73 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		966522A3752319ECCB5D3E9E /* Snapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
+		B570A706903E40D5F691C176 /* StarfieldPreview.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StarfieldPreview.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF24D6F716825BE0D44444AF /* Starfield.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Starfield.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
+		E04C784C01D99CAE15DA016D /* MetalContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalContext.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		088E9666C3D8371083DD60F6 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				831E75C71186384B73CB512D /* Blackbody.swift */,
+				E04C784C01D99CAE15DA016D /* MetalContext.swift */,
+				4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */,
+				2882898F2233D47FF29155C7 /* Shaders.swift */,
+				6129A3DFC3FBD684EEFF0E33 /* StarField.swift */,
+				744636AD0F33C97FB9F03EAE /* StarfieldMetalView.swift */,
+				8451C38A21D8622847651C38 /* StarfieldRenderer.swift */,
+				516EA206BC95951241EE20A5 /* Voyage.swift */,
+				0489677DBF103D3146E241BD /* WindowOffset.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		414F5CCFDE06ADE11696E1FD /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DF24D6F716825BE0D44444AF /* Starfield.bundle */,
+				B570A706903E40D5F691C176 /* StarfieldPreview.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B8B8C9930DB702EAF0211D33 /* Preview */ = {
+			isa = PBXGroup;
+			children = (
+				8606F0CD1416C2E93768CC73 /* Info.plist */,
+				5A265A91CCA2DE28FF65C625 /* PreviewApp.swift */,
+				966522A3752319ECCB5D3E9E /* Snapshot.swift */,
+			);
+			path = Preview;
+			sourceTree = "<group>";
+		};
+		D42247B13E20525F6F39CC73 = {
+			isa = PBXGroup;
+			children = (
+				FB03E7B9EB9F34D5F165A04D /* Sources */,
+				414F5CCFDE06ADE11696E1FD /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D6CFF92EA819A3ABC316A7F1 /* Saver */ = {
+			isa = PBXGroup;
+			children = (
+				625CA92A69EFF211A9747A89 /* ConfigureSheetController.swift */,
+				42D093D30F6146382F64A05D /* Info.plist */,
+				2CF366B51E774BECF8478BA8 /* StarfieldSaverView.swift */,
+			);
+			path = Saver;
+			sourceTree = "<group>";
+		};
+		FB03E7B9EB9F34D5F165A04D /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				B8B8C9930DB702EAF0211D33 /* Preview */,
+				D6CFF92EA819A3ABC316A7F1 /* Saver */,
+				088E9666C3D8371083DD60F6 /* Shared */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4E54A713C9E5BF9D07419DAE /* StarfieldPreview */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3ECBF91E812BCB70CDCF5DD /* Build configuration list for PBXNativeTarget "StarfieldPreview" */;
+			buildPhases = (
+				F39AF760FA743C3202C50007 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = StarfieldPreview;
+			packageProductDependencies = (
+			);
+			productName = StarfieldPreview;
+			productReference = B570A706903E40D5F691C176 /* StarfieldPreview.app */;
+			productType = "com.apple.product-type.application";
+		};
+		76454F370136A4C21AB0D3A7 /* Starfield */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 22B25F3A52DB28737371025D /* Build configuration list for PBXNativeTarget "Starfield" */;
+			buildPhases = (
+				01A10F4C203490CAB3BDA294 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Starfield;
+			packageProductDependencies = (
+			);
+			productName = Starfield;
+			productReference = DF24D6F716825BE0D44444AF /* Starfield.bundle */;
+			productType = "com.apple.product-type.bundle";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		425773314F8C7A50A28A47BA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					4E54A713C9E5BF9D07419DAE = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					76454F370136A4C21AB0D3A7 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 9E26B5F95ABB7CAA42A85DA6 /* Build configuration list for PBXProject "Starfield" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D42247B13E20525F6F39CC73;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 414F5CCFDE06ADE11696E1FD /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				76454F370136A4C21AB0D3A7 /* Starfield */,
+				4E54A713C9E5BF9D07419DAE /* StarfieldPreview */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		01A10F4C203490CAB3BDA294 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB951122338E2099A5AA7FBB /* Blackbody.swift in Sources */,
+				D16287A34D4DA0BCFEBB7261 /* ConfigureSheetController.swift in Sources */,
+				1C6AD20F302740A590FD426B /* MetalContext.swift in Sources */,
+				96FF28EF857F31138A4DCEAA /* Settings.swift in Sources */,
+				161FA64F383790DA55ED7426 /* Shaders.swift in Sources */,
+				49CDEA89EE03A661AC1CEB8C /* StarField.swift in Sources */,
+				5E2CDDB1045AF9751DA7F7C2 /* StarfieldMetalView.swift in Sources */,
+				088D4C119A6481BB0082518D /* StarfieldRenderer.swift in Sources */,
+				A1812948BF965474A661344F /* StarfieldSaverView.swift in Sources */,
+				21F2B70B291AA5C8F43B0598 /* Voyage.swift in Sources */,
+				9538CFAD26606ADF128FE601 /* WindowOffset.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F39AF760FA743C3202C50007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1933EA74E393902632D9B998 /* Blackbody.swift in Sources */,
+				583D4717E623C2FC3F0B7FB5 /* MetalContext.swift in Sources */,
+				6C0A25B1B299EE73EB0C0AA6 /* PreviewApp.swift in Sources */,
+				335738C2A9DC71122425CAA0 /* Settings.swift in Sources */,
+				88C859E8EAC221A69769B212 /* Shaders.swift in Sources */,
+				8585DFB30BABD6A4072F659A /* Snapshot.swift in Sources */,
+				D09CA2C5E00A383846215F4C /* StarField.swift in Sources */,
+				21AA15D5711FD9BCF87D2DD9 /* StarfieldMetalView.swift in Sources */,
+				86C205157976E6E8E89BB31A /* StarfieldRenderer.swift in Sources */,
+				020468DC271C4E38700BA8AE /* Voyage.swift in Sources */,
+				FB9A04A2BF6CA334FA8F4274 /* WindowOffset.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1C211985ECB78FAB4685EF95 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Sources/Preview/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jimmitchell.StarfieldPreview;
+				PRODUCT_NAME = "Starfield Preview";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		49DDAE9D90D0655F2B89234C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Sources/Saver/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jimmitchell.Starfield;
+				PRODUCT_NAME = Starfield;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = saver;
+			};
+			name = Release;
+		};
+		6C7FA6685D4E9E5F9CEB6437 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		BF46865E9B3DAB568A10FD44 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Sources/Saver/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jimmitchell.Starfield;
+				PRODUCT_NAME = Starfield;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = saver;
+			};
+			name = Debug;
+		};
+		CA102E0AD75C0314E57DDAB8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		EBF4B6B58AA8E69F2E2557F9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Sources/Preview/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jimmitchell.StarfieldPreview;
+				PRODUCT_NAME = "Starfield Preview";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		22B25F3A52DB28737371025D /* Build configuration list for PBXNativeTarget "Starfield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BF46865E9B3DAB568A10FD44 /* Debug */,
+				49DDAE9D90D0655F2B89234C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9E26B5F95ABB7CAA42A85DA6 /* Build configuration list for PBXProject "Starfield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA102E0AD75C0314E57DDAB8 /* Debug */,
+				6C7FA6685D4E9E5F9CEB6437 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A3ECBF91E812BCB70CDCF5DD /* Build configuration list for PBXNativeTarget "StarfieldPreview" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EBF4B6B58AA8E69F2E2557F9 /* Debug */,
+				1C211985ECB78FAB4685EF95 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 425773314F8C7A50A28A47BA /* Project object */;
+}

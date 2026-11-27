@@ -1,0 +1,107 @@
+import AppKit
+
+/// Starfield Preview: runs the screen saver's renderer in an ordinary window.
+///
+/// Window mode keys: ⌘1 Cinematic, ⌘2 Classic, ⌘[ / ⌘] look left / right,
+/// ⌘0 look forward, ⌃⌘F full screen.
+///
+/// Snapshot mode (no window), for checking frames from the command line:
+///
+///     "Starfield Preview" --snapshot out.png [--time 8] [--style classic]
+///                         [--size 1920x1080] [--scale 2] [--look left|forward|right]
+@main
+@MainActor
+enum PreviewMain {
+    static func main() {
+        let arguments = CommandLine.arguments
+        if arguments.contains("--snapshot") {
+            exit(Snapshot.run(arguments: arguments))
+        }
+        let app = NSApplication.shared
+        let delegate = PreviewAppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        app.run()
+    }
+}
+
+@MainActor
+final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
+    private var window: NSWindow!
+    private var starView: StarfieldMetalView!
+    private var settings = StarfieldSettings(defaults: .standard)
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        buildMenu()
+        starView = StarfieldMetalView(frame: NSRect(x: 0, y: 0, width: 1280, height: 720))
+        starView.style = settings.style
+        window = NSWindow(
+            contentRect: starView.frame,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Starfield Preview"
+        window.contentView = starView
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        starView.startAnimating()
+        NSApp.activate()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // MARK: Menu
+
+    private func buildMenu() {
+        let main = NSMenu()
+
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Quit Starfield Preview", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+
+        let viewItem = NSMenuItem()
+        let viewMenu = NSMenu(title: "View")
+        for style in StarfieldStyle.allCases {
+            let item = viewMenu.addItem(withTitle: style.title, action: #selector(chooseStyle(_:)), keyEquivalent: "\(style.rawValue + 1)")
+            item.tag = style.rawValue
+            item.target = self
+        }
+        viewMenu.addItem(.separator())
+        let looks: [(String, String, Int)] = [("Look Left", "[", -1), ("Look Forward", "0", 0), ("Look Right", "]", 1)]
+        for (title, key, tag) in looks {
+            let item = viewMenu.addItem(withTitle: title, action: #selector(chooseLook(_:)), keyEquivalent: key)
+            item.tag = tag
+            item.target = self
+        }
+        viewMenu.addItem(.separator())
+        let fullScreen = viewMenu.addItem(withTitle: "Toggle Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        fullScreen.keyEquivalentModifierMask = [.command, .control]
+        viewItem.submenu = viewMenu
+        main.addItem(viewItem)
+
+        NSApp.mainMenu = main
+    }
+
+    @objc private func chooseStyle(_ sender: NSMenuItem) {
+        settings.style = StarfieldStyle(rawValue: sender.tag) ?? .cinematic
+        settings.save(to: .standard)
+        starView.style = settings.style
+    }
+
+    @objc private func chooseLook(_ sender: NSMenuItem) {
+        let aspect = Float(starView.bounds.width / max(starView.bounds.height, 1))
+        let hfov = WindowOffset.horizontalFOV(aspect: aspect)
+        starView.windowOffset = WindowOffset(yaw: -Float(sender.tag) * hfov, pitch: 0)
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(chooseStyle(_:)) {
+            item.state = item.tag == settings.style.rawValue ? .on : .off
+        }
+        return true
+    }
+}
