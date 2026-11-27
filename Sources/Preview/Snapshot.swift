@@ -57,7 +57,7 @@ enum Snapshot {
             return 0
         }
         guard let path = value("--snapshot") else {
-            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--encounter nebula|comet|asteroids [--after s]] [--planets] [--seed n] [--frames n] [--bench]")
+            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--encounter nebula|comet|asteroids|blackHole [--after s]] [--planets] [--hole elevation,distance] [--seed n] [--frames n] [--bench]")
             print("       --schedule   (list the first maneuvers)")
             return 2
         }
@@ -112,7 +112,21 @@ enum Snapshot {
         guard let texture = context.device.makeTexture(descriptor: descriptor),
               let commandBuffer = context.queue.makeCommandBuffer() else { return 1 }
 
-        renderer.encode(ship: voyage.frame(shutter: 1 / fps), into: texture, commandBuffer: commandBuffer, pointScale: scale)
+        var ship = voyage.frame(shutter: 1 / fps)
+        // --hole elevation,distance: a test black hole straight ahead, seen from
+        // `elevation` degrees above its disk at `distance` Schwarzschild radii.
+        if let spec = value("--hole")?.split(separator: ",").compactMap({ Float($0) }), spec.count == 2 {
+            let rs: Float = 3
+            let elevation = spec[0] * .pi / 180
+            let normal = SIMD3<Float>(0, cos(elevation), sin(elevation))
+            ship.blackHoles = [BlackHoleFrame(
+                relativeCenter: ship.orientation.act(SIMD3(0, 0, -spec[1] * rs)),
+                schwarzschildRadius: rs,
+                rotation: ship.orientation * simd_quatf(from: SIMD3(0, 0, 1), to: normal),
+                diskInner: 3, diskOuter: 12, diskBrightness: 1, seed: 5, visibility: 1)]
+            ship.nebulae = []; ship.comets = []; ship.asteroidFields = []; ship.planets = []
+        }
+        renderer.encode(ship: ship, into: texture, commandBuffer: commandBuffer, pointScale: scale)
         if texture.storageMode == .managed, let blit = commandBuffer.makeBlitCommandEncoder() {
             blit.synchronize(resource: texture)
             blit.endEncoding()

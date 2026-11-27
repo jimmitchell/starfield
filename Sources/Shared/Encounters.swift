@@ -3,7 +3,7 @@ import simd
 
 /// The kinds of set piece the ship can come across in deep space.
 enum EncounterKind: String, CaseIterable, Sendable {
-    case nebula, comet, asteroids
+    case nebula, comet, asteroids, blackHole
 }
 
 /// A glowing cloud of gas and dust, big enough to fly through.
@@ -55,12 +55,28 @@ struct AsteroidField: Sendable {
     var count: Int
 }
 
+/// A black hole with a glowing accretion disk. It bends the light of the stars
+/// behind it, and the ship passes just above its disk.
+struct BlackHole: Sendable {
+    var center: SIMD3<Double>
+    /// Schwarzschild radius (the event horizon), world units.
+    var schwarzschildRadius: Double
+    /// Turns the hole's own axes (disk normal along z) into world axes.
+    var rotation: simd_quatd
+    /// Disk inner and outer radius, in Schwarzschild radii.
+    var diskInner: Float
+    var diskOuter: Float
+    var diskBrightness: Float
+    var seed: Float
+}
+
 /// One set piece on the route, with the point the ship steers through.
 struct Encounter: Sendable {
     enum Body: Sendable {
         case nebula(Nebula)
         case comet(Comet)
         case asteroids(AsteroidField)
+        case blackHole(BlackHole)
     }
 
     var body: Body
@@ -78,6 +94,7 @@ struct Encounter: Sendable {
         case .nebula: .nebula
         case .comet: .comet
         case .asteroids: .asteroids
+        case .blackHole: .blackHole
         }
     }
 
@@ -202,6 +219,31 @@ struct EncounterScheduler: Sendable {
             let center = start + axis * (length / 2)
             return Encounter(body: .asteroids(field), aimPoint: start + axis * length, center: center,
                              fadeNear: length / 2 + 1500, fadeFar: length / 2 + 2500)
+
+        case .blackHole:
+            let rs = Double.random(in: 2.5...3.5, using: &rng)
+            let ahead = close ? Double.random(in: 1100...1300, using: &rng) : Double.random(in: 2300...2500, using: &rng)
+            let center = position + forward * ahead + perpendicular() * (rs * .random(in: 0...8, using: &rng))
+            // The disk lies level in the view and is seen nearly edge-on from the
+            // approach: the classic look, with its far side bent over the top.
+            let elevation = Double.random(in: 0.035...0.12, using: &rng)
+            let tilt = Double.random(in: -0.25...0.25, using: &rng)
+            let level = simd_normalize(trueUp * cos(tilt) + right * sin(tilt))
+            let normal = simd_normalize(level * cos(elevation) - forward * sin(elevation))
+            let rotation = simd_quatd(from: SIMD3(0, 0, 1), to: normal)
+                * simd_quatd(angle: .random(in: 0..<(2 * .pi), using: &rng), axis: SIMD3(0, 0, 1))
+            let hole = BlackHole(center: center, schwarzschildRadius: rs, rotation: rotation,
+                                 diskInner: 3, diskOuter: Float.random(in: 10...14, using: &rng),
+                                 diskBrightness: Float.random(in: 0.9...1.1, using: &rng),
+                                 seed: Float.random(in: 0..<64, using: &rng))
+            // Pass beside the disk, just above its plane, so it stays nearly
+            // edge-on, close enough for the bending to fill the view.
+            let sideways = simd_normalize(simd_cross(normal, forward))
+            let side: Double = Bool.random(using: &rng) ? 1 : -1
+            let aim = center + sideways * (side * rs * Double.random(in: 17...22, using: &rng))
+                + normal * (rs * Double.random(in: 1...2.5, using: &rng))
+            return Encounter(body: .blackHole(hole), aimPoint: aim, center: center,
+                             fadeNear: 1900, fadeFar: 2700)
         }
     }
 

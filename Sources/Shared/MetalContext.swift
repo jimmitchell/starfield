@@ -24,6 +24,8 @@ final class MetalContext {
     let cometSoftPipeline: MTLRenderPipelineState
     let planetPipeline: MTLRenderPipelineState
     let asteroidPipeline: MTLRenderPipelineState
+    let lensPipeline: MTLRenderPipelineState
+    let diskPipeline: MTLRenderPipelineState
     /// Depth test for asteroids, which are drawn in a pass with a depth buffer.
     let asteroidDepth: MTLDepthStencilState
     static let depthPixelFormat: MTLPixelFormat = .depth32Float
@@ -80,6 +82,11 @@ final class MetalContext {
             asteroidPipeline = try Self.pipeline(device: device, library: library, label: "Asteroids",
                                                  vertex: "asteroidVertex", fragment: "asteroidFragment",
                                                  blend: .over, depth: true)
+            lensPipeline = try Self.pipeline(device: device, library: library, label: "Lens",
+                                             vertex: "screenVertex", fragment: "lensFragment", blend: .over)
+            diskPipeline = try Self.pipeline(device: device, library: library, label: "Disk",
+                                             vertex: "screenVertex", fragment: "diskFragment",
+                                             blend: .premultiplied, format: Self.nebulaPixelFormat)
             let depth = MTLDepthStencilDescriptor()
             depth.depthCompareFunction = .less
             depth.isDepthWriteEnabled = true

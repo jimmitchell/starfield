@@ -74,6 +74,21 @@ struct AsteroidUniforms {
     var viewport: SIMD4<Float>
 }
 
+/// Values for the black hole lens pass. Layout must match `LensUniforms` in `Shaders.swift`.
+struct LensUniforms {
+    var hole: SIMD4<Float>
+    var lens: SIMD4<Float>
+    var viewport: SIMD4<Float>
+}
+
+/// Values for ray-tracing a black hole's disk. Layout must match `DiskUniforms` in `Shaders.swift`.
+struct DiskUniforms {
+    var cameraToHole: simd_float4x4
+    var origin: SIMD4<Float>
+    var viewport: SIMD4<Float>
+    var disk: SIMD4<Float>
+}
+
 /// Draws one view of the voyage into a texture.
 @MainActor
 final class StarfieldRenderer {
@@ -96,18 +111,30 @@ final class StarfieldRenderer {
     private static let cometInstances = 2 + 700 + 1300
     private var nebulaTexture: MTLTexture?
     private var depthTexture: MTLTexture?
+    /// The scene with a margin on every side, for the black hole lens to bend.
+    private var wideTexture: MTLTexture?
+    private var diskTexture: MTLTexture?
+    /// Margin around the screen, as a fraction of its longer side.
+    private static let lensMargin: Float = 0.2
+    private static let diskMaxSize = 1024
 
     init(context: MetalContext) {
         self.context = context
     }
 
     /// Encode a full frame into `target`, clearing it first.
+    /// How the camera looks out for one frame.
+    private struct Camera {
+        var focal: Float
+        var window: simd_quatf
+        var cameraToWorld: simd_quatf
+    }
+
     func encode(ship: ShipFrame,
                 into target: MTLTexture,
                 commandBuffer: MTLCommandBuffer,
                 pointScale: Float) {
         let width = Float(target.width), height = Float(target.height)
-        let classic = style == .classic
 
         // The view widens in hyperspace. Side windows turn by the same proportion
         // so neighboring displays still meet at their edges.
@@ -117,8 +144,29 @@ final class StarfieldRenderer {
         let yawScale = horizontalFOV(vfov, aspect) / WindowOffset.horizontalFOV(aspect: aspect)
         let window = WindowOffset(yaw: windowOffset.yaw * yawScale,
                                   pitch: windowOffset.pitch * ship.fovScale).rotation
+        let camera = Camera(focal: focal, window: window, cameraToWorld: ship.orientation * window)
 
-        let cameraToWorld = ship.orientation * window
+        // Near a black hole the scene is drawn with a margin around the screen,
+        // then bent onto the screen by the lens pass.
+        if style == .cinematic, let hole = ship.blackHoles.first,
+           let wide = wideTarget(width: target.width, height: target.height) {
+            encodeScene(ship: ship, into: wide, camera: camera, commandBuffer: commandBuffer, pointScale: pointScale)
+            let disk = drawDisk(hole, camera: camera, width: target.width, height: target.height,
+                                time: ship.time, commandBuffer: commandBuffer)
+            drawLens(hole, scene: wide, disk: disk, camera: camera, into: target, commandBuffer: commandBuffer)
+        } else {
+            encodeScene(ship: ship, into: target, camera: camera, commandBuffer: commandBuffer, pointScale: pointScale)
+        }
+    }
+
+    /// Draw everything into `target`, whose center is the center of view.
+    private func encodeScene(ship: ShipFrame, into target: MTLTexture, camera: Camera,
+                             commandBuffer: MTLCommandBuffer, pointScale: Float) {
+        let width = Float(target.width), height = Float(target.height)
+        let classic = style == .classic
+        let focal = camera.focal
+        let window = camera.window
+        let cameraToWorld = camera.cameraToWorld
         let view = cameraToWorld.inverse
 
         // Nebulae and soft comet light first, into their own smaller texture.
@@ -231,6 +279,84 @@ final class StarfieldRenderer {
             encoder.setFragmentBytes(&overlay, length: MemoryLayout<OverlayUniforms>.stride, index: 0)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         }
+        encoder.endEncoding()
+    }
+
+    /// A texture the size of the screen plus the lens margin on every side.
+    private func wideTarget(width: Int, height: Int) -> MTLTexture? {
+        let margin = Int((Self.lensMargin * Float(max(width, height))).rounded())
+        let w = width + 2 * margin, h = height + 2 * margin
+        if wideTexture?.width != w || wideTexture?.height != h {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: MetalContext.pixelFormat, width: w, height: h, mipmapped: false)
+            descriptor.usage = [.renderTarget, .shaderRead]
+            descriptor.storageMode = .private
+            wideTexture = context.device.makeTexture(descriptor: descriptor)
+            wideTexture?.label = "Scene With Margin"
+        }
+        return wideTexture
+    }
+
+    /// Ray-trace the black hole's disk into a reduced-size texture.
+    private func drawDisk(_ hole: BlackHoleFrame, camera: Camera, width: Int, height: Int,
+                          time: Float, commandBuffer: MTLCommandBuffer) -> MTLTexture? {
+        let scale = max(1, Double(max(width, height)) / Double(Self.diskMaxSize))
+        let w = max(1, Int((Double(width) / scale).rounded(.up)))
+        let h = max(1, Int((Double(height) / scale).rounded(.up)))
+        if diskTexture?.width != w || diskTexture?.height != h {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: MetalContext.nebulaPixelFormat, width: w, height: h, mipmapped: false)
+            descriptor.usage = [.renderTarget, .shaderRead]
+            descriptor.storageMode = .private
+            diskTexture = context.device.makeTexture(descriptor: descriptor)
+            diskTexture?.label = "Black Hole Disk"
+        }
+        guard let texture = diskTexture else { return nil }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
+        encoder.label = "Black Hole Disk"
+        let toHole = hole.rotation.inverse
+        var uniforms = DiskUniforms(
+            cameraToHole: simd_float4x4(toHole * camera.cameraToWorld),
+            origin: SIMD4(toHole.act(-hole.relativeCenter) / hole.schwarzschildRadius, time),
+            viewport: SIMD4(Float(w), Float(h), camera.focal * Float(h) / Float(height), 0),
+            disk: SIMD4(hole.diskInner, hole.diskOuter, hole.diskBrightness * hole.visibility, hole.seed))
+        encoder.setRenderPipelineState(context.diskPipeline)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<DiskUniforms>.stride, index: 0)
+        encoder.setFragmentTexture(context.noiseTexture, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        return texture
+    }
+
+    /// Bend the scene around the hole onto the screen and add the disk.
+    private func drawLens(_ hole: BlackHoleFrame, scene: MTLTexture, disk: MTLTexture?, camera: Camera,
+                          into target: MTLTexture, commandBuffer: MTLCommandBuffer) {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .dontCare
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        encoder.label = "Black Hole Lens"
+        let relative = camera.cameraToWorld.inverse.act(hole.relativeCenter)
+        let distance = simd_length(relative)
+        let rs = hole.schwarzschildRadius
+        // Einstein angle² = 2 rs / D; the shadow is about 2.6 rs across in angle.
+        let einstein = 2 * rs / distance * hole.visibility
+        let shadow = atan(2.6 * rs / distance) * hole.visibility
+        var uniforms = LensUniforms(
+            hole: SIMD4(relative / distance, shadow),
+            lens: SIMD4(einstein, camera.focal, 0.5 * hole.visibility, 0),
+            viewport: SIMD4(Float(target.width), Float(target.height), Float(scene.width), Float(scene.height)))
+        encoder.setRenderPipelineState(context.lensPipeline)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<LensUniforms>.stride, index: 0)
+        encoder.setFragmentTexture(scene, index: 0)
+        encoder.setFragmentTexture(disk, index: 1)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
     }
 

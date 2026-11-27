@@ -41,6 +41,20 @@ struct ShipFrame {
     var comets: [CometFrame] = []
     var planets: [PlanetFrame] = []
     var asteroidFields: [AsteroidFrame] = []
+    var blackHoles: [BlackHoleFrame] = []
+}
+
+/// A black hole as the renderer sees it, relative to the camera.
+struct BlackHoleFrame {
+    var relativeCenter: SIMD3<Float>
+    var schwarzschildRadius: Float
+    var rotation: simd_quatf
+    var diskInner: Float
+    var diskOuter: Float
+    var diskBrightness: Float
+    var seed: Float
+    /// Fades the bending and the disk in from a distance.
+    var visibility: Float
 }
 
 /// A planet as the renderer sees it, relative to the camera.
@@ -362,7 +376,19 @@ final class Voyage {
     /// past it, so the flyby happens on screen, then ease back to forward.
     private func updateGaze(_ dt: Double) {
         var target = simd_quatd(angle: 0, axis: SIMD3(0, 1, 0))
-        if phase == .realSky, warpSequence == nil, let catalog = StarCatalog.shared {
+        if warpSequence == nil, phase == .deepSpace, let encounter, case .blackHole(let hole) = encounter.body {
+            // Watch a black hole as the ship sweeps past it.
+            let toHole = hole.center - position
+            let distance = simd_length(toHole)
+            let direction = toHole / distance
+            let angle = acos(min(max(simd_dot(forward, direction), -1), 1))
+            // Keep watching through the closest approach; let go once it's behind.
+            let weight = smoothstep(2.6, 1.9, angle)
+            let axis = simd_cross(forward, direction)
+            if weight > 0, simd_length(axis) > 1e-9 {
+                target = simd_quatd(angle: min(angle, 1.25) * 0.85 * weight, axis: simd_normalize(axis))
+            }
+        } else if phase == .realSky, warpSequence == nil, let catalog = StarCatalog.shared {
             var best: (weight: Double, rotation: simd_quatd)?
             // Only the body ahead: once it's passed, the hand-off turns the view away from it.
             var bodies: [(position: SIMD3<Double>, radius: Double)] = []
@@ -428,7 +454,8 @@ final class Voyage {
             nebulae: nebulaFrames(),
             comets: cometFrames(),
             planets: planetFrames(),
-            asteroidFields: asteroidFrames()
+            asteroidFields: asteroidFrames(),
+            blackHoles: blackHoleFrames()
         )
     }
 
@@ -612,6 +639,12 @@ final class Voyage {
         targets.bankPerYaw = 1.5
         targets.speed = max(targets.speed, FlightDirector.cruiseSpeed * 0.85)
         targets.strafe *= 0.3
+        if case .blackHole(let hole) = encounter.body {
+            // Slow down near a black hole, so the bending has time to unfold.
+            let distance = simd_distance(position, hole.center) / hole.schwarzschildRadius
+            targets.speed = min(targets.speed, max(3, distance * 0.16) * hole.schwarzschildRadius)
+            targets.strafe = .zero
+        }
         return targets
     }
 
@@ -682,6 +715,18 @@ final class Voyage {
                               seed: field.seed,
                               count: field.count,
                               visibility: Float(visibility))]
+    }
+
+    private func blackHoleFrames() -> [BlackHoleFrame] {
+        guard let encounter, case .blackHole(let hole) = encounter.body else { return [] }
+        let visibility = encounter.visibility(from: position)
+        guard visibility > 0.001 else { return [] }
+        return [BlackHoleFrame(relativeCenter: SIMD3<Float>(hole.center - position),
+                               schwarzschildRadius: Float(hole.schwarzschildRadius),
+                               rotation: simd_quatf(vector: SIMD4<Float>(hole.rotation.vector)),
+                               diskInner: hole.diskInner, diskOuter: hole.diskOuter,
+                               diskBrightness: hole.diskBrightness, seed: hole.seed,
+                               visibility: Float(visibility))]
     }
 
     private func cometFrames() -> [CometFrame] {

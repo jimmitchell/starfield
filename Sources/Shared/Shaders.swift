@@ -818,6 +818,136 @@ enum Shaders {
         return out;
     }
 
+    // MARK: Black holes
+
+    struct LensUniforms {
+        float4 hole;        // xyz unit direction to the hole (camera space), w shadow angular radius
+        float4 lens;        // x Einstein angle squared, y focal (px), z photon ring strength
+        float4 viewport;    // x,y screen size (px), z,w size of the scene texture (with margins)
+    };
+
+    // Bends each line of sight around the hole (the point-mass lens equation),
+    // samples the scene where that light really came from, and lays the
+    // ray-traced disk on top. Inside the shadow nothing comes back.
+    fragment float4 lensFragment(ScreenOut in [[stage_in]],
+                                 constant LensUniforms& u [[buffer(0)]],
+                                 texture2d<float> scene [[texture(0)]],
+                                 texture2d<float> disk [[texture(1)]]) {
+        constexpr sampler s(address::clamp_to_zero, filter::linear);
+        constexpr sampler soft(address::clamp_to_edge, filter::linear);
+        float focal = u.lens.y;
+        float2 px = in.position.xy - u.viewport.xy * 0.5;
+        float3 d = normalize(float3(px.x, -px.y, -focal));
+        float3 b = u.hole.xyz;
+        float cosT = clamp(dot(d, b), -1.0, 1.0);
+        float theta = acos(cosT);
+        float3 perp = d - b * cosT;
+        float perpLength = length(perp);
+        float3 source = d;
+        if (perpLength > 1e-7) {
+            perp /= perpLength;
+            float beta = theta - u.lens.x / max(theta, 1e-5);
+            source = b * cos(beta) + perp * sin(beta);
+        }
+
+        float3 color = float3(0.0);
+        if (source.z < -1e-4) {
+            float2 sp = source.xy * (focal / -source.z);
+            float2 uv = (float2(sp.x, -sp.y) + u.viewport.zw * 0.5) / u.viewport.zw;
+            color = scene.sample(s, uv).rgb;
+        }
+        float shadowEdge = max(fwidth(theta), 1e-6);
+        float shadow = 1.0 - smoothstep(u.hole.w - shadowEdge, u.hole.w + shadowEdge, theta);
+        color *= 1.0 - shadow;
+        // A thin glow where light skims the photon sphere.
+        float ring = exp(-pow((theta - u.hole.w * 1.03) / (u.hole.w * 0.035 + shadowEdge), 2.0));
+        color += float3(1.0, 0.78, 0.55) * ring * u.lens.z;
+
+        float4 glow = disk.sample(soft, in.position.xy / u.viewport.xy);
+        // The photon ring lies behind the disk's near side.
+        color -= float3(1.0, 0.78, 0.55) * ring * u.lens.z * (1.0 - (1.0 - glow.a) * (1.0 - glow.a));
+        return float4(max(color, 0.0) * (1.0 - glow.a) + glow.rgb, 1.0);
+    }
+
+    struct DiskUniforms {
+        float4x4 cameraToHole;  // camera space -> hole axes (disk normal along z)
+        float4 origin;          // xyz camera position in Schwarzschild radii, w time
+        float4 viewport;        // x,y texture size (px), z focal (px)
+        float4 disk;            // x inner radius, y outer radius, z brightness, w seed
+    };
+
+    // Traces light back from the camera along curved paths around the hole
+    // (Schwarzschild geodesics, integrated in flat space with an extra pull),
+    // picking up glow wherever a path crosses the disk. The disk's far side
+    // shows above and below the shadow, and the side turning toward the
+    // ship is brighter and bluer.
+    fragment float4 diskFragment(ScreenOut in [[stage_in]],
+                                 constant DiskUniforms& u [[buffer(0)]],
+                                 texture3d<float> noise [[texture(0)]]) {
+        constexpr sampler s(address::repeat, filter::linear);
+        float2 px = in.position.xy - u.viewport.xy * 0.5;
+        float3 dirCam = normalize(float3(px.x, -px.y, -u.viewport.z));
+        float3 v = normalize((u.cameraToHole * float4(dirCam, 0.0)).xyz);
+        float3 p = u.origin.xyz;
+        float inner = u.disk.x, outer = u.disk.y;
+
+        // Start on a sphere well outside the disk; light out there runs straight.
+        float start = outer * 2.5;
+        float pv = dot(p, v);
+        float c = dot(p, p) - start * start;
+        if (c > 0.0) {
+            float h = pv * pv - c;
+            if (h <= 0.0) { return float4(0.0); }
+            // Skip only if the whole sphere is behind; near its surface, rounding
+            // can put the near crossing just behind the camera.
+            if (-pv + sqrt(h) < 0.0) { return float4(0.0); }
+            p += v * max(-pv - sqrt(h), 0.0);
+        }
+        float h2 = length_squared(cross(p, v));
+
+        float3 light = float3(0.0);
+        float transmit = 1.0;
+        for (int i = 0; i < 110; i++) {
+            float r = length(p);
+            if (r < 1.0) { break; }
+            float dt = clamp(0.08 * r, 0.02, 2.0);
+            float3 next = p + v * dt;
+            float3 accel = -1.5 * h2 * p / pow(r, 5.0);
+            v = normalize(v + accel * dt);
+            if (p.z * next.z < 0.0) {
+                float3 q = mix(p, next, p.z / (p.z - next.z));
+                float rq = length(q.xy);
+                if (rq > inner && rq < outer) {
+                    float x = (rq - inner) / (outer - inner);
+                    // Hot and white inside, cooling to orange and red outside.
+                    float3 hot = mix(float3(1.0, 0.92, 0.8), float3(1.0, 0.55, 0.22), smoothstep(0.0, 0.45, x));
+                    hot = mix(hot, float3(0.75, 0.22, 0.08), smoothstep(0.45, 1.0, x));
+                    // Streaks that wind with the orbit (inner gas orbits faster).
+                    float phi = atan2(q.y, q.x) - u.origin.w * 0.5 * pow(inner / rq, 1.5);
+                    float3 nq = float3(cos(phi) * rq * 0.3, sin(phi) * rq * 0.3, rq * 0.35 + u.disk.w);
+                    float streak = noise.sample(s, nq).x * 0.6 + noise.sample(s, nq * float3(2.2, 2.2, 1.3) + 0.5).y * 0.4;
+                    float density = smoothstep(0.0, 0.04, x) * smoothstep(1.0, 0.55, x) * (0.25 + 1.1 * smoothstep(0.3, 0.7, streak));
+                    // Doppler beaming: orbital speed sqrt(rs / 2r) in units of c.
+                    float speed = sqrt(0.5 / rq);
+                    float3 orbit = normalize(float3(-q.y, q.x, 0.0));
+                    float g = sqrt(1.0 - speed * speed) / (1.0 - speed * dot(orbit, -v));
+                    g *= sqrt(max(1.0 - 1.0 / rq, 0.0));
+                    float beam = pow(g, 3.0);
+                    float3 tint = mix(float3(1.0, 0.7, 0.5), float3(0.8, 0.9, 1.15), smoothstep(0.7, 1.3, g));
+                    float temperature = pow(inner / rq, 0.75);
+                    float3 emit = hot * tint * beam * (0.4 + 1.6 * temperature) * u.disk.z;
+                    float opacity = clamp(density * 1.4, 0.0, 0.98);
+                    light += transmit * emit * opacity;
+                    transmit *= 1.0 - opacity;
+                    if (transmit < 0.02) { break; }
+                }
+            }
+            p = next;
+            if (dot(p, p) > start * start * 1.1 && dot(p, v) > 0.0) { break; }
+        }
+        return float4(light, 1.0 - transmit);
+    }
+
     fragment float4 cometFragment(CometOut in [[stage_in]]) {
         float r2 = dot(in.local, in.local);
         // Gaussian cut to zero at the sprite's edge (2.2 radii).
