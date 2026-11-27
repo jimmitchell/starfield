@@ -13,6 +13,7 @@ final class MetalContext {
     let device: MTLDevice
     let queue: MTLCommandQueue
     let starPipeline: MTLRenderPipelineState
+    let overlayPipeline: MTLRenderPipelineState
     let starBuffer: MTLBuffer
     let starCount: Int
 
@@ -24,21 +25,10 @@ final class MetalContext {
 
         do {
             let library = try device.makeLibrary(source: Shaders.source, options: nil)
-            let descriptor = MTLRenderPipelineDescriptor()
-            descriptor.label = "Stars"
-            descriptor.vertexFunction = library.makeFunction(name: "starVertex")
-            descriptor.fragmentFunction = library.makeFunction(name: "starFragment")
-            let attachment = descriptor.colorAttachments[0]!
-            attachment.pixelFormat = Self.pixelFormat
-            // Additive light: overlapping stars brighten each other.
-            attachment.isBlendingEnabled = true
-            attachment.rgbBlendOperation = .add
-            attachment.alphaBlendOperation = .add
-            attachment.sourceRGBBlendFactor = .one
-            attachment.destinationRGBBlendFactor = .one
-            attachment.sourceAlphaBlendFactor = .zero
-            attachment.destinationAlphaBlendFactor = .one
-            starPipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+            starPipeline = try Self.additivePipeline(device: device, library: library, label: "Stars",
+                                                     vertex: "starVertex", fragment: "starFragment")
+            overlayPipeline = try Self.additivePipeline(device: device, library: library, label: "Overlay",
+                                                        vertex: "overlayVertex", fragment: "overlayFragment")
         } catch {
             NSLog("Starfield: failed to build shaders: \(error)")
             return nil
@@ -51,5 +41,24 @@ final class MetalContext {
         buffer.label = "Stars"
         starBuffer = buffer
         starCount = stars.count
+    }
+
+    /// A pipeline whose output adds light to what's already drawn.
+    private static func additivePipeline(device: MTLDevice, library: MTLLibrary, label: String,
+                                         vertex: String, fragment: String) throws -> MTLRenderPipelineState {
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.label = label
+        descriptor.vertexFunction = library.makeFunction(name: vertex)
+        descriptor.fragmentFunction = library.makeFunction(name: fragment)
+        let attachment = descriptor.colorAttachments[0]!
+        attachment.pixelFormat = pixelFormat
+        attachment.isBlendingEnabled = true
+        attachment.rgbBlendOperation = .add
+        attachment.alphaBlendOperation = .add
+        attachment.sourceRGBBlendFactor = .one
+        attachment.destinationRGBBlendFactor = .one
+        attachment.sourceAlphaBlendFactor = .zero
+        attachment.destinationAlphaBlendFactor = .one
+        return try device.makeRenderPipelineState(descriptor: descriptor)
     }
 }

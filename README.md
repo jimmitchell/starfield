@@ -3,8 +3,8 @@
 A macOS screen saver that flies you through the stars, in the spirit of the
 classic Mac screen savers, but with more to see along the way.
 
-**Status:** step 1 of 6. You can fly through a field of stars with realistic colors,
-in either the Cinematic or Classic style.
+**Status:** step 2 of 6. The flight now varies, with turns, speed changes and drifting,
+and every few minutes the ship jumps through hyperspace into a new region.
 
 ## Features
 
@@ -14,11 +14,18 @@ in either the Cinematic or Classic style.
 - **Ship's windows:** with more than one display, each display looks out a
   different side of the same ship. The main display faces forward, and
   displays to its left and right look sideways, with edges lined up.
-- Rendered with Metal and paced by each display's own refresh rate, including ProMotion.
+- **A flight that changes:** the ship cruises, banks into turns, climbs and
+  dives, speeds up, and drifts with a slow roll and a sideways slide. It eases
+  between maneuvers with momentum rather than snapping.
+- **Warp jumps** every few minutes. A glow gathers ahead and the stars stretch
+  into streaks as the view widens, then hyperspace, then a burst of light as the
+  ship arrives in a region with its own color cast and star density.
+- Rendered with Metal and paced by each display's own refresh rate, including
+  ProMotion. A frame takes under 1 ms of GPU time even on a 6K display.
 
-Planned: flight changes and warp jumps; real named stars mixed with
-procedural deep space; nebulae, planets, comets and a black hole; a journey
-that continues between sessions; full Options panel; signed releases.
+Planned: real named stars mixed with procedural deep space; nebulae,
+planets, comets and a black hole; a journey that continues between sessions;
+full Options panel; signed releases.
 
 ## Requirements
 
@@ -48,21 +55,30 @@ for development than going through System Settings.
 | --- | --- |
 | ⌘1 / ⌘2 | Cinematic / Classic |
 | ⌘[ / ⌘0 / ⌘] | Look left / forward / right |
+| ⌘J | Warp now |
+| ⌘N | Next maneuver |
 | ⌃⌘F | Full screen |
 
-It can also render a single frame to a PNG without opening a window:
+The window title shows the current maneuver, region and speed.
+
+The app can also render a single frame to a PNG without opening a window:
 
 ```sh
-"build/Debug/Starfield Preview.app/Contents/MacOS/Starfield Preview" \
-    --snapshot frame.png --time 8 --style cinematic --size 1920x1080 --look right
+preview="build/Debug/Starfield Preview.app/Contents/MacOS/Starfield Preview"
+"$preview" --snapshot frame.png --time 8 --style cinematic --size 1920x1080 --look right
+"$preview" --snapshot warp.png --time 10 --warp 5    # 5 s into a jump started at 10 s
+"$preview" --snapshot frame.png --size 6016x3384 --bench   # median GPU time over 60 frames
+"$preview" --schedule                                 # list the upcoming maneuvers
 ```
+
+A flight is chosen from a seed, so the same options always render the same frame.
 
 ## Project layout
 
 | Path | Contents |
 | --- | --- |
 | `project.yml` | XcodeGen spec; generates `Starfield.xcodeproj` |
-| `Sources/Shared` | Renderer, shaders, star generation, flight, settings |
+| `Sources/Shared` | Renderer, shaders, star generation, flight director, regions, settings |
 | `Sources/Saver` | `ScreenSaverView` subclass and Options sheet |
 | `Sources/Preview` | Preview app and snapshot mode |
 | `scripts` | Build and install scripts |

@@ -10,8 +10,15 @@ enum Snapshot {
             guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
             return arguments[index + 1]
         }
+        if arguments.contains("--schedule") {
+            for (start, maneuver) in FlightDirector.preview(seed: MetalContext.skySeed, count: 30) {
+                print(String(format: "%7.1fs  %@  %.1fs", start, maneuver.kind.rawValue, maneuver.duration))
+            }
+            return 0
+        }
         guard let path = value("--snapshot") else {
-            print("usage: --snapshot out.png [--time s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right]")
+            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--bench]")
+            print("       --schedule   (list the first maneuvers)")
             return 2
         }
         let time = value("--time").flatMap(Double.init) ?? 8
@@ -26,9 +33,14 @@ enum Snapshot {
             return 1
         }
 
-        let voyage = Voyage()
+        let voyage = Voyage(seed: MetalContext.skySeed)
         let fps = 60.0
         for _ in 0..<Int(time * fps) { voyage.step(by: 1 / fps) }
+        // --warp s: start a jump after --time, then fly s more seconds into it.
+        if let warpTime = value("--warp").flatMap(Double.init) {
+            voyage.beginWarp()
+            for _ in 0..<Int(warpTime * fps) { voyage.step(by: 1 / fps) }
+        }
 
         let renderer = StarfieldRenderer(context: context)
         renderer.style = style
@@ -53,6 +65,20 @@ enum Snapshot {
         }
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        var gpuMilliseconds = (commandBuffer.gpuEndTime - commandBuffer.gpuStartTime) * 1000
+        // --bench: time 60 more frames once the GPU has warmed up and report the median.
+        if arguments.contains("--bench") {
+            var samples: [Double] = []
+            for _ in 0..<60 {
+                voyage.step(by: 1 / fps)
+                guard let buffer = context.queue.makeCommandBuffer() else { break }
+                renderer.encode(ship: voyage.frame(shutter: 1 / fps), into: texture, commandBuffer: buffer, pointScale: scale)
+                buffer.commit()
+                buffer.waitUntilCompleted()
+                samples.append((buffer.gpuEndTime - buffer.gpuStartTime) * 1000)
+            }
+            gpuMilliseconds = samples.sorted()[samples.count / 2]
+        }
 
         let bytesPerRow = width * 4
         var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
@@ -69,7 +95,7 @@ enum Snapshot {
         else { return 1 }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { return 1 }
-        print("Wrote \(path)")
+        print("Wrote \(path) (GPU \(String(format: "%.2f", gpuMilliseconds)) ms)")
         return 0
     }
 }

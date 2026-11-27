@@ -3,18 +3,20 @@ import AppKit
 /// Starfield Preview: runs the screen saver's renderer in an ordinary window.
 ///
 /// Window mode keys: ⌘1 Cinematic, ⌘2 Classic, ⌘[ / ⌘] look left / right,
-/// ⌘0 look forward, ⌃⌘F full screen.
+/// ⌘0 look forward, ⌘J warp now, ⌘N next maneuver, ⌃⌘F full screen.
 ///
 /// Snapshot mode (no window), for checking frames from the command line:
 ///
 ///     "Starfield Preview" --snapshot out.png [--time 8] [--style classic]
 ///                         [--size 1920x1080] [--scale 2] [--look left|forward|right]
+///                         [--warp seconds-into-jump]
+///     "Starfield Preview" --schedule
 @main
 @MainActor
 enum PreviewMain {
     static func main() {
         let arguments = CommandLine.arguments
-        if arguments.contains("--snapshot") {
+        if arguments.contains("--snapshot") || arguments.contains("--schedule") {
             exit(Snapshot.run(arguments: arguments))
         }
         let app = NSApplication.shared
@@ -48,6 +50,18 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         window.makeKeyAndOrderFront(nil)
         starView.startAnimating()
         NSApp.activate()
+
+        titleTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateTitle() }
+        }
+    }
+
+    private var titleTimer: Timer?
+
+    /// Show what the ship is doing, which helps when tuning the flight.
+    private func updateTitle() {
+        let voyage = Voyage.shared
+        window.title = "Starfield Preview — \(voyage.maneuver.kind.rawValue) · \(voyage.region.name) · speed \(Int(voyage.speed))"
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -83,6 +97,13 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         viewItem.submenu = viewMenu
         main.addItem(viewItem)
 
+        let flightItem = NSMenuItem()
+        let flightMenu = NSMenu(title: "Flight")
+        flightMenu.addItem(withTitle: "Warp Now", action: #selector(warpNow(_:)), keyEquivalent: "j").target = self
+        flightMenu.addItem(withTitle: "Next Maneuver", action: #selector(nextManeuver(_:)), keyEquivalent: "n").target = self
+        flightItem.submenu = flightMenu
+        main.addItem(flightItem)
+
         NSApp.mainMenu = main
     }
 
@@ -90,6 +111,14 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         settings.style = StarfieldStyle(rawValue: sender.tag) ?? .cinematic
         settings.save(to: .standard)
         starView.style = settings.style
+    }
+
+    @objc private func warpNow(_ sender: Any?) {
+        Voyage.shared.beginWarp()
+    }
+
+    @objc private func nextManeuver(_ sender: Any?) {
+        Voyage.shared.skipManeuver()
     }
 
     @objc private func chooseLook(_ sender: NSMenuItem) {

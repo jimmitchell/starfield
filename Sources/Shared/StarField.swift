@@ -14,7 +14,7 @@ struct StarVertex {
 enum StarField {
     /// Edge length of the repeating cube, in world units.
     static let boxSize: Double = 2000
-    static let starCount = 36_000
+    static let starCount = 48_000
 
     /// Spectral classes, weighted to look like a naked-eye sky rather than a
     /// true census (which would be almost all faint red dwarfs).

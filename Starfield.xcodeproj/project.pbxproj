@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		020468DC271C4E38700BA8AE /* Voyage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516EA206BC95951241EE20A5 /* Voyage.swift */; };
 		088D4C119A6481BB0082518D /* StarfieldRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8451C38A21D8622847651C38 /* StarfieldRenderer.swift */; };
+		0C480F1BFF57A92E1BBFF66F /* FlightDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101A455908E0ACCC441531F4 /* FlightDirector.swift */; };
 		161FA64F383790DA55ED7426 /* Shaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2882898F2233D47FF29155C7 /* Shaders.swift */; };
 		1933EA74E393902632D9B998 /* Blackbody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831E75C71186384B73CB512D /* Blackbody.swift */; };
 		1C6AD20F302740A590FD426B /* MetalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E04C784C01D99CAE15DA016D /* MetalContext.swift */; };
@@ -19,13 +20,16 @@
 		583D4717E623C2FC3F0B7FB5 /* MetalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E04C784C01D99CAE15DA016D /* MetalContext.swift */; };
 		5E2CDDB1045AF9751DA7F7C2 /* StarfieldMetalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744636AD0F33C97FB9F03EAE /* StarfieldMetalView.swift */; };
 		6C0A25B1B299EE73EB0C0AA6 /* PreviewApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A265A91CCA2DE28FF65C625 /* PreviewApp.swift */; };
+		740B1880F7DDF732DB2A7561 /* FlightDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101A455908E0ACCC441531F4 /* FlightDirector.swift */; };
 		8585DFB30BABD6A4072F659A /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966522A3752319ECCB5D3E9E /* Snapshot.swift */; };
 		86C205157976E6E8E89BB31A /* StarfieldRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8451C38A21D8622847651C38 /* StarfieldRenderer.swift */; };
 		88C859E8EAC221A69769B212 /* Shaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2882898F2233D47FF29155C7 /* Shaders.swift */; };
+		8E5DB50F91BF47E16DABD532 /* Region.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC91D69646CF8FB1CB382172 /* Region.swift */; };
 		9538CFAD26606ADF128FE601 /* WindowOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489677DBF103D3146E241BD /* WindowOffset.swift */; };
 		96FF28EF857F31138A4DCEAA /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */; };
 		A1812948BF965474A661344F /* StarfieldSaverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF366B51E774BECF8478BA8 /* StarfieldSaverView.swift */; };
 		AB951122338E2099A5AA7FBB /* Blackbody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831E75C71186384B73CB512D /* Blackbody.swift */; };
+		C1B33F0D80B51047320878CA /* Region.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC91D69646CF8FB1CB382172 /* Region.swift */; };
 		D09CA2C5E00A383846215F4C /* StarField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6129A3DFC3FBD684EEFF0E33 /* StarField.swift */; };
 		D16287A34D4DA0BCFEBB7261 /* ConfigureSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625CA92A69EFF211A9747A89 /* ConfigureSheetController.swift */; };
 		FB9A04A2BF6CA334FA8F4274 /* WindowOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489677DBF103D3146E241BD /* WindowOffset.swift */; };
@@ -33,6 +37,7 @@
 
 /* Begin PBXFileReference section */
 		0489677DBF103D3146E241BD /* WindowOffset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowOffset.swift; sourceTree = "<group>"; };
+		101A455908E0ACCC441531F4 /* FlightDirector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightDirector.swift; sourceTree = "<group>"; };
 		2882898F2233D47FF29155C7 /* Shaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shaders.swift; sourceTree = "<group>"; };
 		2CF366B51E774BECF8478BA8 /* StarfieldSaverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarfieldSaverView.swift; sourceTree = "<group>"; };
 		42D093D30F6146382F64A05D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -49,6 +54,7 @@
 		B570A706903E40D5F691C176 /* StarfieldPreview.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StarfieldPreview.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF24D6F716825BE0D44444AF /* Starfield.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Starfield.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
 		E04C784C01D99CAE15DA016D /* MetalContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalContext.swift; sourceTree = "<group>"; };
+		EC91D69646CF8FB1CB382172 /* Region.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Region.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -56,7 +62,9 @@
 			isa = PBXGroup;
 			children = (
 				831E75C71186384B73CB512D /* Blackbody.swift */,
+				101A455908E0ACCC441531F4 /* FlightDirector.swift */,
 				E04C784C01D99CAE15DA016D /* MetalContext.swift */,
+				EC91D69646CF8FB1CB382172 /* Region.swift */,
 				4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */,
 				2882898F2233D47FF29155C7 /* Shaders.swift */,
 				6129A3DFC3FBD684EEFF0E33 /* StarField.swift */,
@@ -198,7 +206,9 @@
 			files = (
 				AB951122338E2099A5AA7FBB /* Blackbody.swift in Sources */,
 				D16287A34D4DA0BCFEBB7261 /* ConfigureSheetController.swift in Sources */,
+				0C480F1BFF57A92E1BBFF66F /* FlightDirector.swift in Sources */,
 				1C6AD20F302740A590FD426B /* MetalContext.swift in Sources */,
+				8E5DB50F91BF47E16DABD532 /* Region.swift in Sources */,
 				96FF28EF857F31138A4DCEAA /* Settings.swift in Sources */,
 				161FA64F383790DA55ED7426 /* Shaders.swift in Sources */,
 				49CDEA89EE03A661AC1CEB8C /* StarField.swift in Sources */,
@@ -215,8 +225,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				1933EA74E393902632D9B998 /* Blackbody.swift in Sources */,
+				740B1880F7DDF732DB2A7561 /* FlightDirector.swift in Sources */,
 				583D4717E623C2FC3F0B7FB5 /* MetalContext.swift in Sources */,
 				6C0A25B1B299EE73EB0C0AA6 /* PreviewApp.swift in Sources */,
+				C1B33F0D80B51047320878CA /* Region.swift in Sources */,
 				335738C2A9DC71122425CAA0 /* Settings.swift in Sources */,
 				88C859E8EAC221A69769B212 /* Shaders.swift in Sources */,
 				8585DFB30BABD6A4072F659A /* Snapshot.swift in Sources */,
