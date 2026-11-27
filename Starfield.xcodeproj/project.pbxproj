@@ -16,6 +16,7 @@
 		1C6AD20F302740A590FD426B /* MetalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E04C784C01D99CAE15DA016D /* MetalContext.swift */; };
 		21AA15D5711FD9BCF87D2DD9 /* StarfieldMetalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744636AD0F33C97FB9F03EAE /* StarfieldMetalView.swift */; };
 		21F2B70B291AA5C8F43B0598 /* Voyage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516EA206BC95951241EE20A5 /* Voyage.swift */; };
+		309BE1B14269B858E91A6350 /* Encounters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A747F2DB91ED7D6084FB659 /* Encounters.swift */; };
 		335738C2A9DC71122425CAA0 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */; };
 		49CDEA89EE03A661AC1CEB8C /* StarField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6129A3DFC3FBD684EEFF0E33 /* StarField.swift */; };
 		583D4717E623C2FC3F0B7FB5 /* MetalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E04C784C01D99CAE15DA016D /* MetalContext.swift */; };
@@ -34,6 +35,7 @@
 		B3C680EB1E4DF829D56B4A9C /* Navigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62AE4EF9B74F6C8F5AE0DAD /* Navigator.swift */; };
 		C02BF22A76FF1C19E0C3FBBF /* Navigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62AE4EF9B74F6C8F5AE0DAD /* Navigator.swift */; };
 		C1B33F0D80B51047320878CA /* Region.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC91D69646CF8FB1CB382172 /* Region.swift */; };
+		C885BDFB52120203879C9749 /* Encounters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A747F2DB91ED7D6084FB659 /* Encounters.swift */; };
 		D03840EF29A650C9FF702C0B /* StarCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6158C2C7BEA4974023700586 /* StarCatalog.swift */; };
 		D09CA2C5E00A383846215F4C /* StarField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6129A3DFC3FBD684EEFF0E33 /* StarField.swift */; };
 		D16287A34D4DA0BCFEBB7261 /* ConfigureSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625CA92A69EFF211A9747A89 /* ConfigureSheetController.swift */; };
@@ -44,6 +46,7 @@
 /* Begin PBXFileReference section */
 		0489677DBF103D3146E241BD /* WindowOffset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowOffset.swift; sourceTree = "<group>"; };
 		101A455908E0ACCC441531F4 /* FlightDirector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightDirector.swift; sourceTree = "<group>"; };
+		1A747F2DB91ED7D6084FB659 /* Encounters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Encounters.swift; sourceTree = "<group>"; };
 		2882898F2233D47FF29155C7 /* Shaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shaders.swift; sourceTree = "<group>"; };
 		2CF366B51E774BECF8478BA8 /* StarfieldSaverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarfieldSaverView.swift; sourceTree = "<group>"; };
 		42D093D30F6146382F64A05D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -71,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				831E75C71186384B73CB512D /* Blackbody.swift */,
+				1A747F2DB91ED7D6084FB659 /* Encounters.swift */,
 				101A455908E0ACCC441531F4 /* FlightDirector.swift */,
 				E04C784C01D99CAE15DA016D /* MetalContext.swift */,
 				D62AE4EF9B74F6C8F5AE0DAD /* Navigator.swift */,
@@ -247,6 +251,7 @@
 			files = (
 				AB951122338E2099A5AA7FBB /* Blackbody.swift in Sources */,
 				D16287A34D4DA0BCFEBB7261 /* ConfigureSheetController.swift in Sources */,
+				C885BDFB52120203879C9749 /* Encounters.swift in Sources */,
 				0C480F1BFF57A92E1BBFF66F /* FlightDirector.swift in Sources */,
 				1C6AD20F302740A590FD426B /* MetalContext.swift in Sources */,
 				B3C680EB1E4DF829D56B4A9C /* Navigator.swift in Sources */,
@@ -268,6 +273,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1933EA74E393902632D9B998 /* Blackbody.swift in Sources */,
+				309BE1B14269B858E91A6350 /* Encounters.swift in Sources */,
 				740B1880F7DDF732DB2A7561 /* FlightDirector.swift in Sources */,
 				583D4717E623C2FC3F0B7FB5 /* MetalContext.swift in Sources */,
 				C02BF22A76FF1C19E0C3FBBF /* Navigator.swift in Sources */,

@@ -37,6 +37,33 @@ struct ShipFrame {
     /// 1 while the real star catalog is visible.
     var realSky: Float
     var closeStars: [CloseStar]
+    var nebulae: [NebulaFrame] = []
+    var comets: [CometFrame] = []
+}
+
+/// A nebula as the renderer sees it, relative to the camera.
+struct NebulaFrame {
+    var relativeCenter: SIMD3<Float>
+    var radius: Float
+    var rotation: simd_quatf
+    var stretch: SIMD3<Float>
+    var inner: SIMD3<Float>
+    var outer: SIMD3<Float>
+    var noiseOffset: SIMD3<Float>
+    var dust: Float
+    /// Includes how far it has faded in.
+    var brightness: Float
+}
+
+/// A comet as the renderer sees it, relative to the camera.
+struct CometFrame {
+    var relativeHead: SIMD3<Float>
+    var tailLength: Float
+    var antisun: SIMD3<Float>
+    var lag: SIMD3<Float>
+    var seed: UInt32
+    /// Includes how far it has faded in.
+    var brightness: Float
 }
 
 /// The ship's journey. One instance is shared by every display in the process,
@@ -78,23 +105,50 @@ final class Voyage {
     private var nextDestination: NamedStar?
     private var forceNextLeg = false
 
+    private var scheduler: EncounterScheduler
+    /// The set piece the ship is approaching or has just passed (deep space only).
+    private(set) var encounter: Encounter?
+    private var nextEncounterIn: Double = 20
+    /// A set piece asked for from the real sky, placed on arrival in deep space.
+    private var pendingEncounter: EncounterKind?
+    /// A region hop the director asked for while a set piece was ahead.
+    private var pendingRegionHop = false
+    /// True while the ship is steering toward a set piece rather than following the director.
+    private var steeringToEncounter = false
+
     /// Heading the ship is flying; bank is applied on top for the view.
     private var heading = simd_quatd(angle: 0, axis: SIMD3(0, 1, 0))
     private var turnRate = SIMD3<Double>.zero
     private var strafe = SIMD2<Double>.zero
     private var bank: Double = 0
-    private var bankRate: Double = 0
     private var flash: Double = 0
     /// Extra rotation that turns the view toward a star sweeping past.
     private var gaze = simd_quatd(angle: 0, axis: SIMD3(0, 1, 0))
     private var velocity = SIMD3<Double>.zero
+    /// The view, smoothed in two stages so its turning never changes abruptly
+    /// (the heading, bank and gaze are each eased, but their sum can still lurch).
+    private var view: simd_quatd?
+    private var viewStage: simd_quatd?
+    /// World-space angular velocity of the smoothed view (for motion streaks).
     private var angularVelocity = SIMD3<Double>.zero
+    /// Seconds since the current real-sky leg began; turns ease in over the first few.
+    private var legAge: Double = 0
+    /// When the ship moves on from a star, the view turns from where it was
+    /// looking to the new heading in one smooth motion, starting from here.
+    private var handoff: (from: simd_quatd, spin: SIMD3<Double>, age: Double)?
+    private static let handoffDuration = 4.5
+    /// The view target from the last step, and how fast it was turning (world axes).
+    private var lastTarget: simd_quatd?
+    private var targetSpin = SIMD3<Double>.zero
+    /// How quickly the view's turn at the hand-off coasts to a stop, seconds.
+    private static let handoffCoast = 1.0
 
     private var lastHostTime: CFTimeInterval?
 
     init(seed: UInt64) {
         director = FlightDirector(seed: seed)
         rng = SplitMix64(seed: seed ^ 0x5E61_0700_0000_0002)
+        scheduler = EncounterScheduler(seed: seed)
         maneuver = director.next()
         if let catalog = StarCatalog.shared {
             navigator = Navigator(catalog: catalog, seed: seed)
@@ -125,7 +179,8 @@ final class Voyage {
         case .deepSpace:
             let home = navigator != nil && deepSpaceRemaining.isFinite
                 ? String(format: " · home in %.0f s", max(deepSpaceRemaining, 0)) : ""
-            return "\(region.name) · \(maneuver.kind.rawValue)\(home)"
+            let sight = encounter.map { " · \($0.kind.rawValue)\($0.passed ? " behind" : " ahead")" } ?? ""
+            return "\(region.name) · \(maneuver.kind.rawValue)\(sight)\(home)"
         }
     }
 
@@ -159,9 +214,23 @@ final class Voyage {
         }
     }
 
+    /// Show a set piece now (preview app shortcut). From the real sky the ship
+    /// warps to deep space first and finds it on arrival.
+    func startEncounter(_ kind: EncounterKind? = nil) {
+        guard warpSequence == nil else { return }
+        let kind = kind ?? scheduler.nextKind()
+        if phase == .realSky {
+            pendingEncounter = kind
+            startWarp(to: .deepSpace)
+        } else {
+            placeEncounter(kind, close: true)
+        }
+    }
+
     /// Advance by a fixed amount of time (also used for deterministic snapshots).
     func step(by dt: Double) {
         elapsed += dt
+        encounter?.age += dt
         var targets = FlightTargets(speed: speed)
         var turnSmoothing = 2.5
 
@@ -175,9 +244,10 @@ final class Voyage {
             switch phase {
             case .realSky:
                 targets = navigate(dt)
-                turnSmoothing = 0.8
+                turnSmoothing = Self.steeringLag
             case .deepSpace:
                 targets = flyDeepSpace(dt)
+                if steeringToEncounter { turnSmoothing = Self.steeringLag }
                 speed += (targets.speed - speed) * ease(dt, seconds: 2.0)
             }
         }
@@ -188,7 +258,6 @@ final class Voyage {
 
         let bankTarget = min(max(turnRate.y * targets.bankPerYaw, -0.6), 0.6)
         let newBank = bank + (bankTarget - bank) * ease(dt, seconds: 1.6)
-        bankRate = (newBank - bank) / dt
         bank = newBank
 
         let turnAngle = simd_length(turnRate) * dt
@@ -197,12 +266,53 @@ final class Voyage {
         }
 
         velocity = heading.act(SIMD3(strafe.x, strafe.y, -speed))
-        angularVelocity = heading.act(turnRate) + forward * bankRate
         position += velocity * dt
 
         flash *= exp(-dt / 0.35)
         updateGaze(dt)
+        updateView(dt)
     }
+
+    private func updateView(_ dt: Double) {
+        var target = gaze * heading * simd_quatd(angle: bank, axis: SIMD3(0, 0, 1))
+        if var current = handoff {
+            current.age += dt
+            let x = min(current.age / Self.handoffDuration, 1)
+            // The old view keeps turning as it was, coasting to a stop, while
+            // the new heading takes over (smootherstep: no sudden change in speed).
+            var from = current.from
+            let rate = simd_length(current.spin)
+            if rate > 1e-9 {
+                let coast = rate * Self.handoffCoast * (1 - exp(-current.age / Self.handoffCoast))
+                from = simd_quatd(angle: coast, axis: current.spin / rate) * from
+            }
+            target = simd_slerp(from, target, x * x * x * (x * (x * 6 - 15) + 10))
+            handoff = x >= 1 ? nil : current
+        }
+        if let lastTarget { targetSpin = Self.spin(from: lastTarget, to: target, dt: dt) }
+        lastTarget = target
+        guard let previous = view, let stage = viewStage else {
+            view = target
+            viewStage = target
+            return
+        }
+        let newStage = simd_slerp(stage, target, ease(dt, seconds: Self.viewSmoothing))
+        let newView = simd_normalize(simd_slerp(previous, newStage, ease(dt, seconds: Self.viewSmoothing)))
+        angularVelocity = Self.spin(from: previous, to: newView, dt: dt)
+        viewStage = newStage
+        view = newView
+    }
+
+    /// World-space angular velocity that turns `a` into `b` over `dt`.
+    private static func spin(from a: simd_quatd, to b: simd_quatd, dt: Double) -> SIMD3<Double> {
+        var change = b * a.inverse
+        if change.real < 0 { change = simd_quatd(vector: -change.vector) }
+        let angle = 2 * atan2(simd_length(change.imag), change.real)
+        return angle > 1e-12 ? simd_normalize(change.imag) * (angle / dt) : .zero
+    }
+
+    /// Time constant of each of the two view-smoothing stages, seconds.
+    private static let viewSmoothing = 0.35
 
     /// Turn the view part of the way toward a nearby star as the ship sweeps
     /// past it, so the flyby happens on screen, then ease back to forward.
@@ -210,7 +320,8 @@ final class Voyage {
         var target = simd_quatd(angle: 0, axis: SIMD3(0, 1, 0))
         if phase == .realSky, warpSequence == nil, let catalog = StarCatalog.shared {
             var best: (weight: Double, rotation: simd_quatd)?
-            for named in [trip?.destination, previousStar].compactMap({ $0 }) {
+            // Only the star ahead: once a star is passed, the hand-off turns the view away from it.
+            for named in [trip?.destination].compactMap({ $0 }) {
                 let star = catalog.star(named)
                 let toStar = star.position - position
                 let distance = simd_length(toStar)
@@ -235,7 +346,7 @@ final class Voyage {
     }
 
     func frame(shutter: Double) -> ShipFrame {
-        let orientation = gaze * heading * simd_quatd(angle: bank, axis: SIMD3(0, 0, 1))
+        let orientation = view ?? gaze * heading * simd_quatd(angle: bank, axis: SIMD3(0, 0, 1))
         let spin = simd_length(angularVelocity) * shutter
         let earlier = spin > 1e-9
             ? simd_quatd(angle: -spin, axis: simd_normalize(angularVelocity)) * orientation
@@ -263,13 +374,20 @@ final class Voyage {
             fovScale: Float(1 + 0.28 * warp),
             region: region,
             realSky: phase == .realSky ? 1 : 0,
-            closeStars: closeStars()
+            closeStars: closeStars(),
+            nebulae: nebulaFrames(),
+            comets: cometFrames()
         )
     }
 
     // MARK: Real sky
 
     private var forward: SIMD3<Double> { heading.act(SIMD3(0, 0, -1)) }
+
+    /// Real-sky steering: turn rate per radian off course, and how long the
+    /// turn rate takes to follow (gain × lag = 1/4 for critical damping).
+    private static let steeringGain = 0.6
+    private static let steeringLag = 1 / (4 * steeringGain)
 
     /// Start in the outer solar system, falling past the Sun before heading
     /// out to the first destination.
@@ -293,16 +411,19 @@ final class Voyage {
 
     private func navigate(_ dt: Double) -> FlightTargets {
         guard var navigator, var trip else { return FlightTargets(speed: speed) }
+        legAge += dt
 
-        if forceNextLeg || trip.isComplete(position: position, forward: forward) {
+        if forceNextLeg || trip.isComplete(position: position) {
             forceNextLeg = false
             if trip.destination != nil {
                 previousStar = trip.destination
                 tripsLeft -= 1
             }
+            if let lastTarget { handoff = (lastTarget, targetSpin, 0) }
             if tripsLeft > 0, let next = nextDestination ?? navigator.chooseDestination(from: position) {
                 nextDestination = nil
                 trip = navigator.trip(to: next, from: position, forward: forward, departureEase: trip.flybyDistance)
+                legAge = 0
             } else {
                 trip = navigator.departure(from: position, forward: forward, departureEase: trip.flybyDistance)
             }
@@ -315,7 +436,9 @@ final class Voyage {
             startWarp(to: .deepSpace)
         }
 
-        // Steer toward the aim point, slowing while facing away from it.
+        // Steer toward the aim point, slowing while facing away from it. The
+        // gain and the lag in turn rate are matched (critically damped), so the
+        // destination glides to the center of the view without overshooting.
         let toAim = trip.aimPoint - position
         let desired = simd_normalize(toAim)
         let axis = simd_cross(forward, desired)
@@ -325,7 +448,9 @@ final class Voyage {
         var turnWorld = SIMD3<Double>.zero
         if angle > 1e-6 {
             let unitAxis = sine > 1e-9 ? axis / sine : heading.act(SIMD3(0, 1, 0))
-            turnWorld = unitAxis * min(angle * 0.9, 0.35)
+            // Ease into the turn at the start of a leg, so the view doesn't lurch.
+            let maxTurn = 0.35 * smoothstep(0, 3, legAge)
+            turnWorld = unitAxis * min(angle * Self.steeringGain, maxTurn)
         }
         let alignment = pow(max((cosine + 1) / 2, 0.1), 2)
         let targetSpeed = trip.speed(at: position) * alignment
@@ -333,7 +458,7 @@ final class Voyage {
 
         var targets = FlightTargets(speed: targetSpeed)
         targets.turnRate = heading.inverse.act(turnWorld)
-        targets.bankPerYaw = 3
+        targets.bankPerYaw = 1.5
         return targets
     }
 
@@ -353,22 +478,123 @@ final class Voyage {
 
     private func flyDeepSpace(_ dt: Double) -> FlightTargets {
         deepSpaceRemaining -= dt
-        if deepSpaceRemaining <= 0, navigator != nil {
+        updateEncounter(dt)
+        // Warps wait until the ship is past the set piece ahead.
+        let busy = encounter.map { !$0.passed } ?? false
+        if deepSpaceRemaining <= 0, navigator != nil, !busy {
             startWarp(to: .home)
+            return maneuver.targets
+        }
+        if pendingRegionHop, !busy {
+            pendingRegionHop = false
+            startWarp(to: .deepSpace)
             return maneuver.targets
         }
         maneuverElapsed += dt
         if maneuverElapsed >= maneuver.duration {
             maneuver = director.next()
             maneuverElapsed = 0
-            if maneuver.kind == .warp { startWarp(to: .deepSpace) }
+            if maneuver.kind == .warp {
+                if busy {
+                    pendingRegionHop = true
+                    maneuver = Maneuver(kind: .cruise, duration: 6,
+                                        targets: FlightTargets(speed: FlightDirector.cruiseSpeed))
+                } else {
+                    startWarp(to: .deepSpace)
+                }
+            }
         }
-        return maneuver.targets
+        steeringToEncounter = false
+        guard let encounter, !encounter.passed else { return maneuver.targets }
+
+        // Steer through the set piece, keeping the maneuver's roll and pace.
+        steeringToEncounter = true
+        var targets = maneuver.targets
+        let desired = simd_normalize(encounter.aimPoint - position)
+        let axis = simd_cross(forward, desired)
+        let sine = simd_length(axis)
+        let angle = atan2(sine, simd_dot(forward, desired))
+        var turnWorld = SIMD3<Double>.zero
+        if angle > 1e-6, sine > 1e-9 {
+            turnWorld = axis / sine * min(angle * Self.steeringGain, 0.15)
+        }
+        targets.turnRate = heading.inverse.act(turnWorld) + SIMD3(0, 0, maneuver.targets.turnRate.z)
+        targets.bankPerYaw = 1.5
+        targets.speed = max(targets.speed, FlightDirector.cruiseSpeed * 0.85)
+        targets.strafe *= 0.3
+        return targets
+    }
+
+    private func updateEncounter(_ dt: Double) {
+        guard var current = encounter else {
+            nextEncounterIn -= dt
+            if nextEncounterIn <= 0 {
+                // Leave time to reach it before heading home.
+                if deepSpaceRemaining > 45 {
+                    placeEncounter(scheduler.nextKind(), close: false)
+                } else {
+                    nextEncounterIn = 10
+                }
+            }
+            return
+        }
+        if !current.passed, simd_dot(current.aimPoint - position, forward) < 0 {
+            current.passed = true
+        }
+        if current.passed, simd_distance(position, current.center) > current.fadeFar {
+            encounter = nil
+            nextEncounterIn = scheduler.gap()
+        } else {
+            encounter = current
+        }
+    }
+
+    /// Put a set piece ahead of the ship. `runOut` allows for distance the
+    /// ship will still cover before it's under its own steering (after a warp).
+    private func placeEncounter(_ kind: EncounterKind, close: Bool, runOut: Double = 0) {
+        var placed = scheduler.make(kind, position: position + forward * runOut, forward: forward,
+                                    up: heading.act(SIMD3(0, 1, 0)), region: region, close: close)
+        placed.age = 0
+        encounter = placed
+    }
+
+    private func nebulaFrames() -> [NebulaFrame] {
+        guard let encounter, case .nebula(let nebula) = encounter.body else { return [] }
+        let visibility = encounter.visibility(from: position)
+        guard visibility > 0.001 else { return [] }
+        return [NebulaFrame(relativeCenter: SIMD3<Float>(nebula.center - position),
+                            radius: Float(nebula.radius),
+                            rotation: simd_quatf(vector: SIMD4<Float>(nebula.rotation.vector)),
+                            stretch: nebula.stretch,
+                            inner: nebula.inner,
+                            outer: nebula.outer,
+                            noiseOffset: nebula.noiseOffset,
+                            dust: nebula.dust,
+                            brightness: nebula.brightness * Float(visibility))]
+    }
+
+    /// Where the set piece's aim point is, relative to the ship (for tracing).
+    var encounterAimRelative: SIMD3<Float>? {
+        encounter.flatMap { $0.passed ? nil : SIMD3<Float>($0.aimPoint - position) }
+    }
+
+    private func cometFrames() -> [CometFrame] {
+        guard let encounter, case .comet(let comet) = encounter.body else { return [] }
+        let visibility = encounter.visibility(from: position)
+        guard visibility > 0.001 else { return [] }
+        return [CometFrame(relativeHead: SIMD3<Float>(comet.head - position),
+                           tailLength: Float(comet.tailLength),
+                           antisun: SIMD3<Float>(comet.antisun),
+                           lag: SIMD3<Float>(comet.lag),
+                           seed: comet.seed,
+                           brightness: comet.brightness * Float(visibility))]
     }
 
     // MARK: Warps
 
     private func startWarp(to target: WarpTarget) {
+        steeringToEncounter = false
+        handoff = nil
         warpTarget = target
         warpSequence = WarpSequence(hyperspaceDuration: .random(in: 3...5, using: &rng), startSpeed: speed)
         maneuver = Maneuver(kind: .warp, duration: 0, targets: FlightTargets(speed: speed))
@@ -386,6 +612,15 @@ final class Voyage {
             region = Region.random(differentFrom: region, using: &rng)
             trip = nil
             previousStar = nil
+            // Often there's something to see the moment the ship arrives.
+            encounter = nil
+            pendingRegionHop = false
+            if let kind = pendingEncounter ?? (scheduler.chance(0.7) ? scheduler.nextKind() : nil) {
+                placeEncounter(kind, close: true, runOut: WarpSequence.arrivalRunOut)
+            } else {
+                nextEncounterIn = scheduler.gap()
+            }
+            pendingEncounter = nil
         case .home:
             guard var navigator, let destination = navigator.randomDestination() else { return }
             let star = navigator.catalog.star(destination)
@@ -396,6 +631,7 @@ final class Voyage {
             trip = navigator.trip(to: destination, from: position, forward: forward, departureEase: .greatestFiniteMagnitude / 4)
             self.navigator = navigator
             previousStar = nil
+            encounter = nil
             tripsLeft = Int.random(in: 2...4, using: &rng)
             phase = .realSky
             region = .home

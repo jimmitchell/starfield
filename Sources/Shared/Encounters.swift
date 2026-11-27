@@ -1,0 +1,185 @@
+import Foundation
+import simd
+
+/// The kinds of set piece the ship can come across in deep space.
+enum EncounterKind: String, CaseIterable, Sendable {
+    case nebula, comet
+}
+
+/// A glowing cloud of gas and dust, big enough to fly through.
+struct Nebula: Sendable {
+    var center: SIMD3<Double>
+    /// Bounding radius, world units.
+    var radius: Double
+    /// Turns the nebula's own axes into world axes.
+    var rotation: simd_quatd
+    /// Ellipsoid semi-axes as fractions of `radius` (each at most 1).
+    var stretch: SIMD3<Float>
+    /// Emission colors: `inner` near the core, `outer` toward the edges.
+    var inner: SIMD3<Float>
+    var outer: SIMD3<Float>
+    /// Where in the noise this nebula's shape comes from.
+    var noiseOffset: SIMD3<Float>
+    /// How much dark dust there is, 0...1.
+    var dust: Float
+    var brightness: Float
+}
+
+/// A comet: a bright head with a straight blue gas tail pointing away from
+/// its (unseen) sun and a broader, curved dust tail.
+struct Comet: Sendable {
+    var head: SIMD3<Double>
+    var tailLength: Double
+    /// Unit vector pointing away from the comet's sun; the gas tail lies along it.
+    var antisun: SIMD3<Double>
+    /// Unit vector, perpendicular to `antisun`, that the dust tail curves toward.
+    var lag: SIMD3<Double>
+    var seed: UInt32
+    var brightness: Float
+}
+
+/// One set piece on the route, with the point the ship steers through.
+struct Encounter: Sendable {
+    enum Body: Sendable {
+        case nebula(Nebula)
+        case comet(Comet)
+    }
+
+    var body: Body
+    var aimPoint: SIMD3<Double>
+    /// Fully visible within `fadeNear` of `center`, invisible beyond `fadeFar`.
+    var center: SIMD3<Double>
+    var fadeNear: Double
+    var fadeFar: Double
+    var age: Double = 0
+    /// Set once the ship has flown past the aim point.
+    var passed = false
+
+    var kind: EncounterKind {
+        switch body {
+        case .nebula: .nebula
+        case .comet: .comet
+        }
+    }
+
+    /// Visibility, 0...1: fades with distance, and fades in over its first seconds.
+    func visibility(from position: SIMD3<Double>) -> Double {
+        let distance = simd_distance(position, center)
+        let t = min(max((fadeFar - distance) / (fadeFar - fadeNear), 0), 1)
+        let appear = min(age / 2, 1)
+        return t * t * (3 - 2 * t) * appear * appear * (3 - 2 * appear)
+    }
+}
+
+/// Decides which set pieces appear and places them ahead of the ship.
+struct EncounterScheduler: Sendable {
+    private var rng: SplitMix64
+    private var lastKind: EncounterKind?
+
+    init(seed: UInt64) {
+        rng = SplitMix64(seed: seed ^ 0xE4C0_0471_E500_0004)
+    }
+
+    /// True with probability `p`.
+    mutating func chance(_ p: Double) -> Bool {
+        Double.random(in: 0..<1, using: &rng) < p
+    }
+
+    /// Seconds to wait before the next set piece.
+    mutating func gap() -> Double {
+        .random(in: 15...40, using: &rng)
+    }
+
+    /// A kind different from the last one when there's a choice.
+    mutating func nextKind() -> EncounterKind {
+        let choices = EncounterKind.allCases.filter { $0 != lastKind }
+        return choices.randomElement(using: &rng) ?? .nebula
+    }
+
+    /// Place a set piece ahead of a ship at `position` flying along `forward`.
+    /// `close` puts it near enough to be in full view at once (used right
+    /// after a warp, when the arrival flash hides it appearing).
+    mutating func make(_ kind: EncounterKind, position: SIMD3<Double>, forward: SIMD3<Double>,
+                       up: SIMD3<Double>, region: Region, close: Bool) -> Encounter {
+        lastKind = kind
+        let right = simd_normalize(simd_cross(forward, up))
+        let trueUp = simd_cross(right, forward)
+        func perpendicular() -> SIMD3<Double> {
+            let angle = Double.random(in: 0..<(2 * .pi), using: &rng)
+            return right * cos(angle) + trueUp * sin(angle)
+        }
+
+        switch kind {
+        case .nebula:
+            let radius = Double.random(in: 450...800, using: &rng)
+            let ahead = radius + (close ? Double.random(in: 650...950, using: &rng)
+                                        : Double.random(in: 1700...2000, using: &rng))
+            let drift: Double = radius * Double.random(in: 0...0.25, using: &rng)
+            let center = position + forward * ahead + perpendicular() * drift
+            let palette = Self.nebulaPalettes.randomElement(using: &rng)!
+            // Lean the colors a little toward the region's own glow.
+            let inner = simd_mix(palette.0, region.glowColor, SIMD3(repeating: 0.1))
+            let nebula = Nebula(
+                center: center,
+                radius: radius,
+                rotation: randomRotation(),
+                stretch: SIMD3(1, Float.random(in: 0.55...0.9, using: &rng), Float.random(in: 0.65...1, using: &rng)),
+                inner: inner,
+                outer: palette.1,
+                noiseOffset: SIMD3(Float.random(in: 0..<64, using: &rng),
+                                   Float.random(in: 0..<64, using: &rng),
+                                   Float.random(in: 0..<64, using: &rng)),
+                dust: Float.random(in: 0.3...1, using: &rng),
+                brightness: Float.random(in: 0.85...1.15, using: &rng))
+            return Encounter(body: .nebula(nebula),
+                             aimPoint: center + perpendicular() * (radius * Double.random(in: 0.1...0.45, using: &rng)),
+                             center: center,
+                             fadeNear: radius + 1100,
+                             fadeFar: radius + 2000)
+
+        case .comet:
+            let length = Double.random(in: 220...360, using: &rng)
+            let ahead = close ? Double.random(in: 900...1100, using: &rng) : Double.random(in: 2000...2200, using: &rng)
+            let side = perpendicular()
+            let head = position + forward * ahead - side * length * 0.3
+            // The tail crosses the view, leaning a little toward or away from the ship.
+            let lean = Double.random(in: -0.5...0.5, using: &rng)
+            let antisun = simd_normalize(side + forward * lean)
+            var lag = simd_normalize(simd_cross(forward, antisun))
+            if Bool.random(using: &rng) { lag = -lag }
+            // Usually pass beside the head; sometimes fly right through the tail.
+            let aim: SIMD3<Double>
+            if chance(0.3) {
+                let along: Double = length * Double.random(in: 0.3...0.55, using: &rng)
+                aim = head + antisun * along + lag * (length * 0.08)
+            } else {
+                let back: Double = length * Double.random(in: 0.2...0.4, using: &rng)
+                let offset: Double = length * Double.random(in: -0.15...0.15, using: &rng)
+                aim = head - antisun * back + simd_cross(antisun, lag) * offset
+            }
+            let comet = Comet(head: head, tailLength: length, antisun: antisun, lag: lag,
+                              seed: UInt32.random(in: 0...UInt32.max, using: &rng),
+                              brightness: Float.random(in: 0.85...1.15, using: &rng))
+            let center = head + antisun * length * 0.3
+            return Encounter(body: .comet(comet), aimPoint: aim, center: center,
+                             fadeNear: 1500, fadeFar: 2350)
+        }
+    }
+
+    /// Emission colors (core, edges): hydrogen red with oxygen teal, and other
+    /// combinations seen in real nebulae.
+    private static let nebulaPalettes: [(SIMD3<Float>, SIMD3<Float>)] = [
+        (SIMD3(1.0, 0.18, 0.28), SIMD3(0.1, 0.7, 0.95)),
+        (SIMD3(1.0, 0.2, 0.75), SIMD3(0.2, 0.3, 1.0)),
+        (SIMD3(1.0, 0.6, 0.2), SIMD3(0.95, 0.15, 0.35)),
+        (SIMD3(0.1, 0.95, 0.7), SIMD3(0.25, 0.4, 1.0)),
+        (SIMD3(0.35, 0.55, 1.0), SIMD3(0.75, 0.25, 1.0)),
+    ]
+
+    private mutating func randomRotation() -> simd_quatd {
+        let axis = simd_normalize(SIMD3<Double>(.random(in: -1...1, using: &rng),
+                                                .random(in: -1...1, using: &rng),
+                                                .random(in: -1...1, using: &rng)) + SIMD3(0, 0, 1e-6))
+        return simd_quatd(angle: .random(in: 0..<(2 * .pi), using: &rng), axis: axis)
+    }
+}

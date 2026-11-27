@@ -17,6 +17,15 @@ final class MetalContext {
     let catalogPipeline: MTLRenderPipelineState
     let closeStarPipeline: MTLRenderPipelineState
     let overlayPipeline: MTLRenderPipelineState
+    let nebulaPipeline: MTLRenderPipelineState
+    let nebulaCompositePipeline: MTLRenderPipelineState
+    let cometPipeline: MTLRenderPipelineState
+    /// Comet particles drawn into the reduced-size layer.
+    let cometSoftPipeline: MTLRenderPipelineState
+    /// Tiling 3D noise that gives nebulae their shape.
+    let noiseTexture: MTLTexture
+    /// Nebulae and soft comet particles are drawn into a smaller texture of this format.
+    static let nebulaPixelFormat: MTLPixelFormat = .rgba16Float
     let starBuffer: MTLBuffer
     let starCount: Int
     /// Real stars; nil if the catalog couldn't be loaded.
@@ -30,15 +39,39 @@ final class MetalContext {
         self.queue = queue
 
         do {
+            // Fast math lets the compiler reorder arithmetic, which breaks the
+            // split high/low positions that place nearby stars precisely (a star a
+            // few AU away would jump by tens of pixels from frame to frame). Stars
+            // use a library compiled with safe math; everything else keeps fast math.
+            let safe = MTLCompileOptions()
+            if #available(macOS 15.0, *) {
+                safe.mathMode = .safe
+            } else {
+                safe.fastMathEnabled = false
+            }
+            let precise = try device.makeLibrary(source: Shaders.source, options: safe)
             let library = try device.makeLibrary(source: Shaders.source, options: nil)
-            starPipeline = try Self.pipeline(device: device, library: library, label: "Stars",
+            starPipeline = try Self.pipeline(device: device, library: precise, label: "Stars",
                                              vertex: "starVertex", fragment: "starFragment", blend: .additive)
-            catalogPipeline = try Self.pipeline(device: device, library: library, label: "Catalog",
+            catalogPipeline = try Self.pipeline(device: device, library: precise, label: "Catalog",
                                                 vertex: "catalogVertex", fragment: "starFragment", blend: .additive)
             closeStarPipeline = try Self.pipeline(device: device, library: library, label: "Close Star",
                                                   vertex: "screenVertex", fragment: "closeStarFragment", blend: .over)
             overlayPipeline = try Self.pipeline(device: device, library: library, label: "Overlay",
                                                 vertex: "screenVertex", fragment: "overlayFragment", blend: .additive)
+            nebulaPipeline = try Self.pipeline(device: device, library: library, label: "Nebula",
+                                               vertex: "screenVertex", fragment: "nebulaFragment",
+                                               blend: .premultiplied, format: Self.nebulaPixelFormat)
+            nebulaCompositePipeline = try Self.pipeline(device: device, library: library, label: "Nebula Composite",
+                                                        vertex: "screenVertex", fragment: "nebulaCompositeFragment",
+                                                        blend: .over)
+            cometPipeline = try Self.pipeline(device: device, library: library, label: "Comet",
+                                              vertex: "cometVertex", fragment: "cometFragment", blend: .additive)
+            cometSoftPipeline = try Self.pipeline(device: device, library: library, label: "Comet (soft)",
+                                                  vertex: "cometVertex", fragment: "cometFragment",
+                                                  blend: .additive, format: Self.nebulaPixelFormat)
+            guard let noise = try Self.makeNoise(device: device, queue: queue, library: library) else { return nil }
+            noiseTexture = noise
         } catch {
             NSLog("Starfield: failed to build shaders: \(error)")
             return nil
@@ -67,23 +100,53 @@ final class MetalContext {
         case additive
         /// Premultiplied color over what's drawn, with alpha as coverage.
         case over
+        /// Like `over`, but alpha accumulates too (for drawing into an offscreen layer).
+        case premultiplied
+    }
+
+    /// Generate the 64³ noise texture on the GPU.
+    private static func makeNoise(device: MTLDevice, queue: MTLCommandQueue, library: MTLLibrary) throws -> MTLTexture? {
+        guard let function = library.makeFunction(name: "makeNoise") else { return nil }
+        let pipeline = try device.makeComputePipelineState(function: function)
+        let size = 64
+        let descriptor = MTLTextureDescriptor()
+        descriptor.textureType = .type3D
+        descriptor.pixelFormat = .rgba8Unorm
+        descriptor.width = size
+        descriptor.height = size
+        descriptor.depth = size
+        descriptor.usage = [.shaderRead, .shaderWrite]
+        descriptor.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: descriptor),
+              let buffer = queue.makeCommandBuffer(),
+              let encoder = buffer.makeComputeCommandEncoder() else { return nil }
+        texture.label = "Nebula Noise"
+        encoder.setComputePipelineState(pipeline)
+        encoder.setTexture(texture, index: 0)
+        let group = MTLSize(width: 4, height: 4, depth: 4)
+        encoder.dispatchThreadgroups(MTLSize(width: size / 4, height: size / 4, depth: size / 4),
+                                     threadsPerThreadgroup: group)
+        encoder.endEncoding()
+        buffer.commit()
+        return texture
     }
 
     private static func pipeline(device: MTLDevice, library: MTLLibrary, label: String,
-                                 vertex: String, fragment: String, blend: Blend) throws -> MTLRenderPipelineState {
+                                 vertex: String, fragment: String, blend: Blend,
+                                 format: MTLPixelFormat = pixelFormat) throws -> MTLRenderPipelineState {
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.label = label
         descriptor.vertexFunction = library.makeFunction(name: vertex)
         descriptor.fragmentFunction = library.makeFunction(name: fragment)
         let attachment = descriptor.colorAttachments[0]!
-        attachment.pixelFormat = pixelFormat
+        attachment.pixelFormat = format
         attachment.isBlendingEnabled = true
         attachment.rgbBlendOperation = .add
         attachment.alphaBlendOperation = .add
         attachment.sourceRGBBlendFactor = .one
         attachment.destinationRGBBlendFactor = blend == .additive ? .one : .oneMinusSourceAlpha
-        attachment.sourceAlphaBlendFactor = .zero
-        attachment.destinationAlphaBlendFactor = .one
+        attachment.sourceAlphaBlendFactor = blend == .premultiplied ? .one : .zero
+        attachment.destinationAlphaBlendFactor = blend == .premultiplied ? .oneMinusSourceAlpha : .one
         return try device.makeRenderPipelineState(descriptor: descriptor)
     }
 }

@@ -3,9 +3,10 @@
 A macOS screen saver that flies you through the stars, in the spirit of the
 classic Mac screen savers, but with more to see along the way.
 
-**Status:** step 3 of 6. The ship starts in the outer solar system, falls past
-the Sun, and flies between real, named stars. Every few minutes it warps out to
-generated deep space and later returns to a different part of the real sky.
+**Status:** step 4 of 6, in progress. The ship starts in the outer solar
+system, falls past the Sun, and flies between real, named stars. Every few
+minutes it warps out to generated deep space, where it comes across nebulae
+and comets, and later returns to a different part of the real sky.
 
 ## Features
 
@@ -23,6 +24,12 @@ generated deep space and later returns to a different part of the real sky.
   you sweep past.
 - **Deep space:** between visits to the real sky, the ship flies through
   generated regions, each with its own color and density.
+- **Nebulae:** glowing clouds of gas with wisps, filaments and dark lanes of
+  dust, in the colors of real emission nebulae. The ship flies right through
+  them.
+- **Comets:** a bright head with a straight, streaming blue gas tail and a
+  broader, curved dust tail. Sometimes the ship passes the head, sometimes it
+  flies through the tail.
 - **A flight that changes:** the ship cruises, banks into turns, climbs and
   dives, speeds up, and drifts with a slow roll and a sideways slide. It eases
   between maneuvers with momentum rather than snapping.
@@ -31,10 +38,13 @@ generated deep space and later returns to a different part of the real sky.
   burst of light as the ship arrives. Coming home, it drops out of hyperspace
   with a named star dead ahead.
 - Rendered with Metal and paced by each display's own refresh rate, including
-  ProMotion. A frame takes 0.6–1.5 ms of GPU time on a 6K display.
+  ProMotion. A frame takes 0.6–1.5 ms of GPU time on a 6K display, and about
+  3 ms inside a nebula.
 
-Planned: nebulae, planets, comets and a black hole; a journey that continues
-between sessions; full Options panel; signed releases.
+Nebulae and comets appear in the Cinematic style only; Classic stays plain.
+
+Planned: ringed planets, asteroid fields and a black hole; a journey that
+continues between sessions; full Options panel; signed releases.
 
 ## Requirements
 
@@ -66,9 +76,11 @@ for development than going through System Settings.
 | ⌘[ / ⌘0 / ⌘] | Look left / forward / right |
 | ⌘J | Warp now (to deep space, or back home) |
 | ⌘N | Next maneuver, or next star |
+| ⌘E | Show a set piece (warps to deep space first if needed) |
 | ⌃⌘F | Full screen |
 
-The window title shows where the ship is headed, or the deep-space region and maneuver.
+The window title shows where the ship is headed, or the deep-space region,
+maneuver and any set piece ahead.
 
 The app can also render a single frame to a PNG without opening a window:
 
@@ -77,8 +89,14 @@ preview="build/Debug/Starfield Preview.app/Contents/MacOS/Starfield Preview"
 "$preview" --snapshot frame.png --time 8 --style cinematic --size 1920x1080 --look right
 "$preview" --snapshot warp.png --time 10 --warp 5    # 5 s into a jump started at 10 s
 "$preview" --snapshot frame.png --size 6016x3384 --bench   # median GPU time over 60 frames
+"$preview" --snapshot nebula.png --encounter nebula --after 12  # 12 s after finding one
+"$preview" --snapshot comet.png --encounter comet --seed 6      # a different flight
 "$preview" --schedule                                 # list the upcoming maneuvers
+"$preview" --trace 40 60    # each frame from 40 to 60 s: where nearby stars appear (--quat adds the view)
+"$preview" --snapshot f.png --time 40 --frames 120  # 120 consecutive frames: f-0000.png …
 ```
+
+To record the live app's frame timing, start it with `STARFIELD_FRAME_LOG=/path/to/log.txt`.
 
 A flight is chosen from a seed, so the same options always render the same frame.
 
@@ -87,7 +105,7 @@ A flight is chosen from a seed, so the same options always render the same frame
 | Path | Contents |
 | --- | --- |
 | `project.yml` | XcodeGen spec; generates `Starfield.xcodeproj` |
-| `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, regions, settings |
+| `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, set pieces, regions, settings |
 | `Resources/Catalog` | Real star catalog (CC BY-SA 4.0, derived from HYG) |
 | `Sources/Saver` | `ScreenSaverView` subclass and Options sheet |
 | `Sources/Preview` | Preview app and snapshot mode |

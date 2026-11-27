@@ -35,11 +35,12 @@ struct Trip: Sendable {
         return min(leaving, arriving, Self.maxSpeed)
     }
 
-    /// True once the ship has passed its aim point.
-    func isComplete(position: SIMD3<Double>, forward: SIMD3<Double>) -> Bool {
+    /// True once the ship has passed its aim point, measured along the route
+    /// (so a destination that starts out behind the ship isn't skipped).
+    func isComplete(position: SIMD3<Double>) -> Bool {
         guard destination != nil else { return false }
         let toAim = aimPoint - position
-        return simd_length(toAim) < flybyDistance * 0.25 || simd_dot(toAim, forward) < 0
+        return simd_length(toAim) < flybyDistance * 0.25 || simd_dot(toAim, aimPoint - departure) < 0
     }
 }
 

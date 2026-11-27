@@ -3,20 +3,22 @@ import AppKit
 /// Starfield Preview: runs the screen saver's renderer in an ordinary window.
 ///
 /// Window mode keys: ⌘1 Cinematic, ⌘2 Classic, ⌘[ / ⌘] look left / right,
-/// ⌘0 look forward, ⌘J warp now, ⌘N next maneuver, ⌃⌘F full screen.
+/// ⌘0 look forward, ⌘J warp now, ⌘N next maneuver, ⌘E show a set piece,
+/// ⌃⌘F full screen.
 ///
 /// Snapshot mode (no window), for checking frames from the command line:
 ///
 ///     "Starfield Preview" --snapshot out.png [--time 8] [--style classic]
 ///                         [--size 1920x1080] [--scale 2] [--look left|forward|right]
 ///                         [--warp seconds-into-jump]
+///                         [--encounter nebula|comet [--after seconds]]
 ///     "Starfield Preview" --schedule
 @main
 @MainActor
 enum PreviewMain {
     static func main() {
         let arguments = CommandLine.arguments
-        if arguments.contains("--snapshot") || arguments.contains("--schedule") {
+        if arguments.contains("--snapshot") || arguments.contains("--schedule") || arguments.contains("--trace") {
             exit(Snapshot.run(arguments: arguments))
         }
         let app = NSApplication.shared
@@ -101,6 +103,7 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         let flightMenu = NSMenu(title: "Flight")
         flightMenu.addItem(withTitle: "Warp Now", action: #selector(warpNow(_:)), keyEquivalent: "j").target = self
         flightMenu.addItem(withTitle: "Next Maneuver", action: #selector(nextManeuver(_:)), keyEquivalent: "n").target = self
+        flightMenu.addItem(withTitle: "Show a Set Piece", action: #selector(showSetPiece(_:)), keyEquivalent: "e").target = self
         flightItem.submenu = flightMenu
         main.addItem(flightItem)
 
@@ -119,6 +122,10 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
 
     @objc private func nextManeuver(_ sender: Any?) {
         Voyage.shared.skipManeuver()
+    }
+
+    @objc private func showSetPiece(_ sender: Any?) {
+        Voyage.shared.startEncounter()
     }
 
     @objc private func chooseLook(_ sender: NSMenuItem) {

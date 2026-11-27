@@ -94,10 +94,30 @@ final class StarfieldMetalView: NSView {
         displayLink = nil
     }
 
+    /// Set STARFIELD_FRAME_LOG to a file path to record each frame's timing
+    /// and where the nearby stars appear (for diagnosing judder).
+    private static let frameLog: FileHandle? = {
+        guard let path = ProcessInfo.processInfo.environment["STARFIELD_FRAME_LOG"] else { return nil }
+        FileManager.default.createFile(atPath: path, contents: nil)
+        return FileHandle(forWritingAtPath: path)
+    }()
+
     @objc private func displayLinkFired(_ link: CADisplayLink) {
         voyage.advance(toHostTime: link.targetTimestamp)
         let shutter = max(link.targetTimestamp - link.timestamp, 1.0 / 120)
-        render(ship: voyage.frame(shutter: shutter))
+        let ship = voyage.frame(shutter: shutter)
+        if let log = Self.frameLog {
+            let q = ship.orientation.vector
+            var line = String(format: "%.6f %.6f %.6f %.4f q %.9f %.9f %.9f %.9f",
+                              CACurrentMediaTime(), link.timestamp, link.targetTimestamp, voyage.elapsed,
+                              q.x, q.y, q.z, q.w)
+            for star in ship.closeStars {
+                let v = ship.orientation.inverse.act(star.relative)
+                line += String(format: " #%d %.6e %.6e %.6e", star.catalogIndex, v.x, v.y, v.z)
+            }
+            log.write(Data((line + "\n").utf8))
+        }
+        render(ship: ship)
     }
 
     private func render(ship: ShipFrame) {

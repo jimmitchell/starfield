@@ -1,6 +1,7 @@
 import AppKit
 import Metal
 import UniformTypeIdentifiers
+import simd
 
 /// Renders one frame of the voyage off screen and writes it as a PNG.
 @MainActor
@@ -16,8 +17,41 @@ enum Snapshot {
             }
             return 0
         }
+        // --trace start end: print where the close stars appear on screen, each frame.
+        if let index = arguments.firstIndex(of: "--trace"), index + 2 < arguments.count,
+           let start = Double(arguments[index + 1]), let end = Double(arguments[index + 2]) {
+            let voyage = Voyage(seed: value("--seed").flatMap { UInt64($0) } ?? MetalContext.skySeed)
+            let fps = 60.0
+            let focal = 540 / tan(Double(WindowOffset.verticalFOV) / 2)
+            var t = 0.0
+            while t < end {
+                voyage.step(by: 1 / fps)
+                t += 1 / fps
+                guard t >= start else { continue }
+                let frame = voyage.frame(shutter: 1 / fps)
+                var line = String(format: "%7.3f %-40@", t, voyage.status as NSString)
+                if arguments.contains("--quat") {
+                    let q = frame.orientation.vector
+                    line += String(format: "  q %.9f %.9f %.9f %.9f", q.x, q.y, q.z, q.w)
+                }
+                for star in frame.closeStars {
+                    let v = frame.orientation.inverse.act(star.relative)
+                    let d = simd_length(star.relative)
+                    let x = Double(v.x / -v.z) * focal, y = Double(v.y / -v.z) * focal
+                    let r = Double(asin(min(star.radius / d, 1))) / Double(-v.z / d) * focal
+                    line += String(format: "  #%d x %8.1f y %8.1f r %7.1f", star.catalogIndex, x, y, v.z < 0 ? r : -1)
+                }
+                if let aim = voyage.encounterAimRelative {
+                    let v = frame.orientation.inverse.act(aim)
+                    line += String(format: "  aim x %8.1f y %8.1f%@", Double(v.x / -v.z) * focal,
+                                   Double(v.y / -v.z) * focal, v.z > 0 ? " (behind)" : "")
+                }
+                print(line)
+            }
+            return 0
+        }
         guard let path = value("--snapshot") else {
-            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--bench]")
+            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--encounter nebula|comet [--after s]] [--seed n] [--frames n] [--bench]")
             print("       --schedule   (list the first maneuvers)")
             return 2
         }
@@ -33,13 +67,25 @@ enum Snapshot {
             return 1
         }
 
-        let voyage = Voyage(seed: MetalContext.skySeed)
+        let voyage = Voyage(seed: value("--seed").flatMap { UInt64($0) } ?? MetalContext.skySeed)
         let fps = 60.0
         for _ in 0..<Int(time * fps) { voyage.step(by: 1 / fps) }
         // --warp s: start a jump after --time, then fly s more seconds into it.
         if let warpTime = value("--warp").flatMap(Double.init) {
             voyage.beginWarp()
             for _ in 0..<Int(warpTime * fps) { voyage.step(by: 1 / fps) }
+        }
+        // --encounter nebula|comet: go find one (warping to deep space if
+        // needed), then fly --after s more seconds.
+        if let name = value("--encounter") {
+            voyage.startEncounter(EncounterKind(rawValue: name))
+            var guardSteps = 0
+            while voyage.isWarping, guardSteps < 60 * 30 {
+                voyage.step(by: 1 / fps)
+                guardSteps += 1
+            }
+            let after = value("--after").flatMap(Double.init) ?? 0
+            for _ in 0..<Int(after * fps) { voyage.step(by: 1 / fps) }
         }
 
         let renderer = StarfieldRenderer(context: context)
@@ -80,6 +126,33 @@ enum Snapshot {
             gpuMilliseconds = samples.sorted()[samples.count / 2]
         }
 
+        // --frames n: write n consecutive frames (at 60 per second) as path-0000.png, path-0001.png, …
+        if let count = value("--frames").flatMap(Int.init), count > 0 {
+            let base = (path as NSString).deletingPathExtension
+            for index in 0..<count {
+                if index > 0 {
+                    voyage.step(by: 1 / fps)
+                    guard let buffer = context.queue.makeCommandBuffer() else { return 1 }
+                    renderer.encode(ship: voyage.frame(shutter: 1 / fps), into: texture, commandBuffer: buffer, pointScale: scale)
+                    if texture.storageMode == .managed, let blit = buffer.makeBlitCommandEncoder() {
+                        blit.synchronize(resource: texture)
+                        blit.endEncoding()
+                    }
+                    buffer.commit()
+                    buffer.waitUntilCompleted()
+                }
+                guard writePNG(texture, to: String(format: "%@-%04d.png", base, index)) else { return 1 }
+            }
+            print("Wrote \(count) frames to \(base)-NNNN.png — \(voyage.status)")
+            return 0
+        }
+        guard writePNG(texture, to: path) else { return 1 }
+        print("Wrote \(path) (GPU \(String(format: "%.2f", gpuMilliseconds)) ms) — \(voyage.status)")
+        return 0
+    }
+
+    private static func writePNG(_ texture: MTLTexture, to path: String) -> Bool {
+        let width = texture.width, height = texture.height
         let bytesPerRow = width * 4
         var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
         texture.getBytes(&pixels, bytesPerRow: bytesPerRow, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
@@ -92,10 +165,8 @@ enum Snapshot {
                                   shouldInterpolate: false, intent: .defaultIntent),
               let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL,
                                                                 UTType.png.identifier as CFString, 1, nil)
-        else { return 1 }
+        else { return false }
         CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return 1 }
-        print("Wrote \(path) (GPU \(String(format: "%.2f", gpuMilliseconds)) ms) — \(voyage.status)")
-        return 0
+        return CGImageDestinationFinalize(destination)
     }
 }

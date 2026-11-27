@@ -29,6 +29,27 @@ struct OverlayUniforms {
     var glowCenter: SIMD4<Float>
 }
 
+/// Values for ray-marching one nebula. Layout must match `NebulaUniforms` in `Shaders.swift`.
+struct NebulaUniforms {
+    var cameraToLocal: simd_float4x4
+    var origin: SIMD4<Float>
+    var viewport: SIMD4<Float>
+    var inner: SIMD4<Float>
+    var outer: SIMD4<Float>
+    var stretch: SIMD4<Float>
+    var noiseOffset: SIMD4<Float>
+}
+
+/// Values for drawing one comet. Layout must match `CometUniforms` in `Shaders.swift`.
+struct CometUniforms {
+    var viewRot: simd_float4x4
+    var head: SIMD4<Float>
+    var antisun: SIMD4<Float>
+    var lag: SIMD4<Float>
+    var viewport: SIMD4<Float>
+    var layer: SIMD4<Float>
+}
+
 /// Draws one view of the voyage into a texture.
 @MainActor
 final class StarfieldRenderer {
@@ -42,6 +63,14 @@ final class StarfieldRenderer {
     var fadeStart: Float = 0.5
     /// Streak length relative to true motion blur over one shutter interval.
     var streakGain: Float = 1.25
+    /// Overall brightness of nebulae and comets.
+    var nebulaBrightness: Float = 0.16
+    var cometBrightness: Float = 1
+
+    /// Nebulae are ray-marched at reduced size; this caps the longer side.
+    private static let nebulaMaxSize = 768
+    private static let cometInstances = 2 + 700 + 1300
+    private var nebulaTexture: MTLTexture?
 
     init(context: MetalContext) {
         self.context = context
@@ -52,14 +81,6 @@ final class StarfieldRenderer {
                 into target: MTLTexture,
                 commandBuffer: MTLCommandBuffer,
                 pointScale: Float) {
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = target
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .store
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        encoder.label = "Starfield"
-
         let width = Float(target.width), height = Float(target.height)
         let classic = style == .classic
 
@@ -72,7 +93,22 @@ final class StarfieldRenderer {
         let window = WindowOffset(yaw: windowOffset.yaw * yawScale,
                                   pitch: windowOffset.pitch * ship.fovScale).rotation
 
-        let view = (ship.orientation * window).inverse
+        let cameraToWorld = ship.orientation * window
+        let view = cameraToWorld.inverse
+
+        // Nebulae and soft comet light first, into their own smaller texture.
+        let soft = classic ? nil : drawSoftLayer(ship: ship, view: view, cameraToWorld: cameraToWorld,
+                                                 focal: focal, pointScale: pointScale,
+                                                 width: target.width, height: target.height,
+                                                 commandBuffer: commandBuffer)
+
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        encoder.label = "Starfield"
         let discs = classic ? [] : closeStarDiscs(ship: ship, view: view, focal: focal,
                                                   width: width, height: height, pointScale: pointScale)
         // Catalog stars drawn as discs are hidden from the point-star pass.
@@ -103,6 +139,20 @@ final class StarfieldRenderer {
                                    instanceCount: context.catalogCount)
         }
 
+        if let soft {
+            var viewport = SIMD4<Float>(width, height, 0, 0)
+            encoder.setRenderPipelineState(context.nebulaCompositePipeline)
+            encoder.setFragmentBytes(&viewport, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+            encoder.setFragmentTexture(soft, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+
+        if !classic, !ship.comets.isEmpty {
+            encoder.setRenderPipelineState(context.cometPipeline)
+            drawComets(ship.comets, view: view, focal: focal, width: width, height: height,
+                       pointScale: pointScale, softLayer: false, encoder: encoder)
+        }
+
         if !discs.isEmpty {
             encoder.setRenderPipelineState(context.closeStarPipeline)
             for disc in discs {
@@ -119,6 +169,73 @@ final class StarfieldRenderer {
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         }
         encoder.endEncoding()
+    }
+
+    private func drawComets(_ comets: [CometFrame], view: simd_quatf, focal: Float, width: Float, height: Float,
+                            pointScale: Float, softLayer: Bool, encoder: MTLRenderCommandEncoder) {
+        for comet in comets {
+            var uniforms = CometUniforms(
+                viewRot: simd_float4x4(view),
+                head: SIMD4(comet.relativeHead, comet.tailLength),
+                antisun: SIMD4(comet.antisun, comet.brightness * cometBrightness),
+                lag: SIMD4(comet.lag, Float(comet.seed & 0xFFFF)),
+                viewport: SIMD4(width, height, focal, pointScale),
+                layer: SIMD4(softLayer ? 1 : 0, 0, 0, 0))
+            encoder.setVertexBytes(&uniforms, length: MemoryLayout<CometUniforms>.stride, index: 1)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4,
+                                   instanceCount: Self.cometInstances)
+        }
+    }
+
+    /// Draw the visible nebulae (farthest first) and the large, soft comet
+    /// particles into the reduced-size texture. Returns nil when there's nothing to draw.
+    private func drawSoftLayer(ship: ShipFrame, view: simd_quatf, cameraToWorld: simd_quatf, focal: Float,
+                               pointScale: Float, width: Int, height: Int,
+                               commandBuffer: MTLCommandBuffer) -> MTLTexture? {
+        guard !ship.nebulae.isEmpty || !ship.comets.isEmpty else { return nil }
+        let scale = max(1, Double(max(width, height)) / Double(Self.nebulaMaxSize))
+        let w = max(1, Int((Double(width) / scale).rounded(.up)))
+        let h = max(1, Int((Double(height) / scale).rounded(.up)))
+        if nebulaTexture?.width != w || nebulaTexture?.height != h {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: MetalContext.nebulaPixelFormat, width: w, height: h, mipmapped: false)
+            descriptor.usage = [.renderTarget, .shaderRead]
+            descriptor.storageMode = .private
+            nebulaTexture = context.device.makeTexture(descriptor: descriptor)
+            nebulaTexture?.label = "Soft Layer"
+        }
+        guard let texture = nebulaTexture else { return nil }
+
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
+        encoder.label = "Soft Layer"
+        encoder.setRenderPipelineState(context.nebulaPipeline)
+        encoder.setFragmentTexture(context.noiseTexture, index: 0)
+        let lowFocal = focal * Float(h) / Float(height)
+        for nebula in ship.nebulae.sorted(by: { simd_length($0.relativeCenter) > simd_length($1.relativeCenter) }) {
+            let toLocal = nebula.rotation.inverse
+            var uniforms = NebulaUniforms(
+                cameraToLocal: simd_float4x4(toLocal * cameraToWorld),
+                origin: SIMD4(toLocal.act(-nebula.relativeCenter) / nebula.radius, ship.time),
+                viewport: SIMD4(Float(w), Float(h), lowFocal, 0),
+                inner: SIMD4(nebula.inner, nebula.brightness * nebulaBrightness),
+                outer: SIMD4(nebula.outer, nebula.dust),
+                stretch: SIMD4(1 / nebula.stretch, 0),
+                noiseOffset: SIMD4(nebula.noiseOffset, 0.65))
+            encoder.setFragmentBytes(&uniforms, length: MemoryLayout<NebulaUniforms>.stride, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+        if !ship.comets.isEmpty {
+            encoder.setRenderPipelineState(context.cometSoftPipeline)
+            drawComets(ship.comets, view: view, focal: focal, width: Float(width), height: Float(height),
+                       pointScale: pointScale, softLayer: true, encoder: encoder)
+        }
+        encoder.endEncoding()
+        return texture
     }
 
     /// Close stars big enough on screen to draw as discs, nearest last.

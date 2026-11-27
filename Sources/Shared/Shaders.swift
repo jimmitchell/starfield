@@ -307,5 +307,265 @@ enum Shaders {
         float3 flash = u.flash.rgb * (exp(-r * r) + exp(-r * 2.5) * 0.4);
         return float4(glow + flash, 1.0);
     }
+
+    // MARK: Noise
+
+    // Integer hash (PCG), 0...1.
+    static float hash01(uint n) {
+        uint state = n * 747796405u + 2891336453u;
+        uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+        word = (word >> 22u) ^ word;
+        return float(word) * (1.0 / 4294967296.0);
+    }
+
+    static float3 latticeGradient(int3 c, uint seed) {
+        uint h = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u ^ uint(c.z) * 83492791u ^ seed * 2654435761u;
+        float z = hash01(h) * 2.0 - 1.0;
+        float a = hash01(h ^ 0x9e3779b9u) * 6.2831853;
+        float r = sqrt(max(1.0 - z * z, 0.0));
+        return float3(r * cos(a), r * sin(a), z);
+    }
+
+    // Gradient noise that repeats every `period` cells, about -1...1.
+    static float tilingNoise(float3 p, int period, uint seed) {
+        float3 i = floor(p);
+        float3 f = p - i;
+        float3 w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+        int3 base = int3(i);
+        float corners[8];
+        for (int k = 0; k < 8; k++) {
+            int3 o = int3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+            int3 c = (base + o) % period;
+            c = select(c, c + period, c < 0);
+            corners[k] = dot(latticeGradient(c, seed), f - float3(o));
+        }
+        float x0 = mix(mix(corners[0], corners[1], w.x), mix(corners[2], corners[3], w.x), w.y);
+        float x1 = mix(mix(corners[4], corners[5], w.x), mix(corners[6], corners[7], w.x), w.y);
+        return mix(x0, x1, w.z) * 1.15;
+    }
+
+    // Fills a 3D texture with four independent channels of tiling noise
+    // (8 cells across the texture), stored as 0...1.
+    kernel void makeNoise(texture3d<float, access::write> out [[texture(0)]],
+                          uint3 gid [[thread_position_in_grid]]) {
+        uint size = out.get_width();
+        if (any(gid >= uint3(size))) { return; }
+        float3 p = (float3(gid) + 0.5) / float(size) * 8.0;
+        float4 n = float4(tilingNoise(p, 8, 1u), tilingNoise(p, 8, 2u),
+                          tilingNoise(p, 8, 3u), tilingNoise(p, 8, 4u));
+        out.write(clamp(n * 0.5 + 0.5, 0.0, 1.0), gid);
+    }
+
+    // MARK: Nebulae
+
+    struct NebulaUniforms {
+        float4x4 cameraToLocal; // camera space -> nebula axes
+        float4 origin;          // xyz camera position in nebula units (radius = 1), w time
+        float4 viewport;        // x,y target size (px), z focal length (px)
+        float4 inner;           // rgb core emission, w brightness
+        float4 outer;           // rgb edge emission, w dust
+        float4 stretch;         // xyz 1 / ellipsoid semi-axes
+        float4 noiseOffset;     // xyz offset into the noise, w noise tiles per nebula radius
+    };
+
+    // Ray-marched in a reduced-size texture. Output is premultiplied:
+    // rgb emitted light, alpha how much of the light behind is absorbed.
+    fragment float4 nebulaFragment(ScreenOut in [[stage_in]],
+                                   constant NebulaUniforms& u [[buffer(0)]],
+                                   texture3d<float> noise [[texture(0)]]) {
+        constexpr sampler s(address::repeat, filter::linear);
+        float2 px = in.position.xy - u.viewport.xy * 0.5;
+        float3 dirCam = normalize(float3(px.x, -px.y, -u.viewport.z));
+        float3 d = normalize((u.cameraToLocal * float4(dirCam, 0.0)).xyz);
+        float3 o = u.origin.xyz;
+
+        // Intersect the unit bounding sphere.
+        float b = dot(o, d);
+        float c = dot(o, o) - 1.0;
+        float h = b * b - c;
+        if (h <= 0.0) { return float4(0.0); }
+        h = sqrt(h);
+        float t0 = max(-b - h, 0.0);
+        float t1 = -b + h;
+        if (t1 <= 0.0) { return float4(0.0); }
+
+        const int steps = 36;
+        float dt = (t1 - t0) / float(steps);
+        // A fixed per-pixel offset hides the step pattern.
+        float jitter = fract(52.9829189 * fract(dot(in.position.xy, float2(0.06711056, 0.00583715))));
+        float t = t0 + dt * jitter;
+
+        float3 light = float3(0.0);
+        float transmit = 1.0;
+        float drift = u.origin.w * 0.003;
+        for (int i = 0; i < steps; i++, t += dt) {
+            float3 p = o + d * t;
+            float r = length(p * u.stretch.xyz);
+            // The broad shape needs only the first octave; skip empty space early.
+            float3 q = p * u.noiseOffset.w + u.noiseOffset.xyz + drift;
+            float4 n = noise.sample(s, q);
+            float edge = 1.0 - r + (n.x - 0.5) * 1.3;
+            if (edge < -0.12) { continue; }
+            n = n * 0.5
+              + noise.sample(s, q * 2.03 + 0.31) * 0.25
+              + noise.sample(s, q * 4.07 + 0.77) * 0.125
+              + noise.sample(s, q * 8.13 + 0.13) * 0.0625;
+            n /= 0.9375;
+            edge = 1.0 - r + (n.x - 0.5) * 1.3;
+            float shape = smoothstep(0.0, 0.3, edge);
+            if (shape <= 0.0) { continue; }
+
+            // Ridges in the noise give wisps and filaments rather than blobs.
+            // Filaments where the noise crosses its midpoint, plus brighter clumps.
+            float ridge = clamp(1.0 - abs(n.y - 0.5) * 7.0, 0.0, 1.0);
+            float clump = smoothstep(0.56, 0.75, n.z);
+            float gas = shape * (0.02 + ridge * ridge * 1.6 + clump * 0.6);
+            float dust = shape * smoothstep(0.52, 0.66, n.w) * u.outer.w;
+            // Hot young stars near the core light the gas from within.
+            float lit = 0.3 + 2.2 * exp(-r * r * 4.0);
+            float3 color = mix(u.inner.rgb, u.outer.rgb, smoothstep(0.2, 0.8, r + (n.z - 0.5) * 1.1));
+
+            // Gas right around the ship would wash out the view; fade it so
+            // the structure farther off shows.
+            float nearby = smoothstep(0.03, 0.35, t);
+            light += transmit * color * gas * lit * nearby * dt;
+            transmit *= exp(-(gas * 0.3 + dust * 8.0) * dt);
+            if (transmit < 0.02) { break; }
+        }
+        return float4(light * u.inner.w, 1.0 - transmit);
+    }
+
+    // Lays the nebula texture over the stars, with dither against banding.
+    fragment float4 nebulaCompositeFragment(ScreenOut in [[stage_in]],
+                                            constant float4& viewport [[buffer(0)]],
+                                            texture2d<float> nebula [[texture(0)]]) {
+        constexpr sampler s(address::clamp_to_edge, filter::linear);
+        float4 c = nebula.sample(s, in.position.xy / viewport.xy);
+        // Dither by half an 8-bit step in display (sRGB) terms.
+        float noise = fract(52.9829189 * fract(dot(in.position.xy, float2(0.06711056, 0.00583715)))) - 0.5;
+        float3 encoded = pow(max(c.rgb, 0.0), 1.0 / 2.2) + noise / 255.0;
+        c.rgb = pow(max(encoded, 0.0), 2.2);
+        return c;
+    }
+
+    // MARK: Comets
+
+    struct CometUniforms {
+        float4x4 viewRot;   // world -> camera
+        float4 head;        // xyz relative to camera, w tail length
+        float4 antisun;     // xyz unit, w brightness
+        float4 lag;         // xyz unit, w seed (a whole number below 65536)
+        float4 viewport;    // x,y size (px), z focal (px), w px per point
+        float4 layer;       // x 0 = full-size pass, 1 = reduced-size pass
+    };
+
+    struct CometOut {
+        float4 position [[position]];
+        float2 local;       // in sprite radii
+        float3 color;
+    };
+
+    constant uint kCometGas = 700;
+
+    static float gaussian(float a, float b) {
+        return sqrt(-2.0 * log(max(a, 1e-6))) * cos(6.2831853 * b);
+    }
+
+    // Instance 0 is the nucleus, 1 the coma, then the gas tail, then the dust tail.
+    vertex CometOut cometVertex(uint vid [[vertex_id]],
+                                uint iid [[instance_id]],
+                                constant CometUniforms& u [[buffer(1)]]) {
+        CometOut o;
+        o.position = float4(4.0, 4.0, 0.0, 1.0);
+        o.local = float2(0.0);
+        o.color = float3(0.0);
+
+        uint seed = uint(u.lag.w);
+        uint key = iid * 7u + seed * 131u;
+        float r1 = hash01(key), r2 = hash01(key + 1u), r3 = hash01(key + 2u);
+        float r4 = hash01(key + 3u), r5 = hash01(key + 4u);
+        float3 a = u.antisun.xyz;
+        float3 lag = u.lag.xyz;
+        float3 side = cross(a, lag);
+        float L = u.head.w;
+
+        float3 offset;      // in tail lengths
+        float size;         // sprite radius, tail lengths
+        float3 color;
+        float intensity;
+        float minPx = 0.8 * u.viewport.w;
+        if (iid == 0) {
+            offset = float3(0.0);
+            size = 0.0;
+            color = float3(1.0, 0.98, 0.9);
+            intensity = 1.6;
+            minPx = 1.3 * u.viewport.w;
+        } else if (iid == 1) {
+            offset = a * 0.01;
+            size = 0.05;
+            color = float3(0.7, 1.0, 0.85);
+            intensity = 0.16;
+        } else if (iid < 2 + kCometGas) {
+            // Gas tail: straight, narrow, in a few fine streamers.
+            float t = pow(r1, 1.4);
+            float streamer = floor(r2 * 5.0) - 2.0;
+            float spread = 0.004 + 0.03 * t;
+            offset = a * t + (lag * streamer * 0.012 * t)
+                   + (lag * gaussian(r3, r4) + side * gaussian(r4, r5)) * spread * 0.5;
+            size = 0.006 + 0.018 * t;
+            color = float3(0.25, 0.5, 1.0);
+            intensity = 0.1 * pow(1.0 - t, 1.1) * (0.6 + r5 * 0.8);
+        } else {
+            // Dust tail: shorter, broader, curving away from the comet's path.
+            float t = pow(r1, 0.85);
+            float along = t * 0.72;
+            offset = a * along + lag * (along * along * 0.55)
+                   - lag * along * 0.3 * r2 * r2
+                   + side * along * 0.035 * gaussian(r3, r4);
+            size = 0.01 + 0.035 * t;
+            color = float3(1.0, 0.86, 0.66);
+            intensity = 0.016 * pow(1.0 - t, 2.0) * (0.4 + r5 * 1.2) * (1.4 - r2);
+        }
+        intensity *= u.antisun.w;
+
+        float3 rel = u.head.xyz + offset * L;
+        float3 v = (u.viewRot * float4(rel, 0.0)).xyz;
+        float depth = -v.z;
+        if (depth < L * 0.004) { return o; }
+        // Fade puffs the ship passes through so they don't fill the screen.
+        intensity *= smoothstep(L * 0.01, L * 0.08, depth);
+
+        float focal = u.viewport.z;
+        float2 center = v.xy * (focal / depth);
+        float radiusPx = size * L * focal / depth;
+        if (radiusPx < minPx) {
+            // Too small to resolve: keep its total light but draw it a pixel wide.
+            intensity *= iid == 0 ? 1.0 : (radiusPx * radiusPx) / (minPx * minPx);
+            radiusPx = minPx;
+        }
+        // Puffs passing right by the ship would be huge, faint and costly; fade them out.
+        intensity *= iid <= 1 ? 1.0 : 1.0 - smoothstep(u.viewport.y * 0.03, u.viewport.y * 0.1, radiusPx);
+        radiusPx = min(radiusPx, u.viewport.y * 0.6);
+        // Big soft puffs go to the reduced-size layer, which is far cheaper to
+        // fill; small sharp ones stay at full size. Each blends between the two.
+        float soft = iid <= 1 ? 0.0 : smoothstep(5.0 * u.viewport.w, 12.0 * u.viewport.w, radiusPx);
+        intensity *= u.layer.x > 0.5 ? soft : 1.0 - soft;
+        if (intensity < 0.0004) { return o; }
+
+        float extent = 2.2;
+        float2 corner = float2((vid & 1) ? 1.0 : -1.0, (vid & 2) ? 1.0 : -1.0) * extent;
+        float2 pos = center + corner * radiusPx;
+        o.position = float4(pos / (u.viewport.xy * 0.5), 0.0, 1.0);
+        o.local = corner;
+        o.color = color * intensity;
+        return o;
+    }
+
+    fragment float4 cometFragment(CometOut in [[stage_in]]) {
+        float r2 = dot(in.local, in.local);
+        // Gaussian cut to zero at the sprite's edge (2.2 radii).
+        float g = max(exp(-r2 * 0.5) - 0.0889, 0.0) / 0.9111;
+        return float4(in.color * g, 1.0);
+    }
     """
 }
