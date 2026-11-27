@@ -50,6 +50,30 @@ struct CometUniforms {
     var layer: SIMD4<Float>
 }
 
+/// Values for ray-tracing one planet. Layout must match `PlanetUniforms` in `Shaders.swift`.
+struct PlanetUniforms {
+    var cameraToLocal: simd_float4x4
+    var origin: SIMD4<Float>
+    var viewport: SIMD4<Float>
+    var light: SIMD4<Float>
+    var lightColor: SIMD4<Float>
+    var bandA: SIMD4<Float>
+    var bandB: SIMD4<Float>
+    var highlight: SIMD4<Float>
+    var ringColor: SIMD4<Float>
+}
+
+/// Values for drawing one asteroid field. Layout must match `AsteroidUniforms` in `Shaders.swift`.
+struct AsteroidUniforms {
+    var viewRot: simd_float4x4
+    var start: SIMD4<Float>
+    var axis: SIMD4<Float>
+    var side: SIMD4<Float>
+    var light: SIMD4<Float>
+    var lightColor: SIMD4<Float>
+    var viewport: SIMD4<Float>
+}
+
 /// Draws one view of the voyage into a texture.
 @MainActor
 final class StarfieldRenderer {
@@ -71,6 +95,7 @@ final class StarfieldRenderer {
     private static let nebulaMaxSize = 768
     private static let cometInstances = 2 + 700 + 1300
     private var nebulaTexture: MTLTexture?
+    private var depthTexture: MTLTexture?
 
     init(context: MetalContext) {
         self.context = context
@@ -102,13 +127,7 @@ final class StarfieldRenderer {
                                                  width: target.width, height: target.height,
                                                  commandBuffer: commandBuffer)
 
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = target
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .store
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        encoder.label = "Starfield"
+        guard var encoder = makePass(target: target, clear: true, depth: nil, commandBuffer: commandBuffer) else { return }
         let discs = classic ? [] : closeStarDiscs(ship: ship, view: view, focal: focal,
                                                   width: width, height: height, pointScale: pointScale)
         // Catalog stars drawn as discs are hidden from the point-star pass.
@@ -153,13 +172,57 @@ final class StarfieldRenderer {
                        pointScale: pointScale, softLayer: false, encoder: encoder)
         }
 
-        if !discs.isEmpty {
-            encoder.setRenderPipelineState(context.closeStarPipeline)
-            for disc in discs {
-                var disc = disc.uniforms
-                encoder.setFragmentBytes(&disc, length: MemoryLayout<CloseStarUniforms>.stride, index: 0)
-                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        // Asteroids need a depth buffer, so they get a pass of their own.
+        if !classic, !ship.asteroidFields.isEmpty, let depth = depthTarget(width: target.width, height: target.height) {
+            encoder.endEncoding()
+            guard let rocks = makePass(target: target, clear: false, depth: depth, commandBuffer: commandBuffer) else { return }
+            rocks.setRenderPipelineState(context.asteroidPipeline)
+            rocks.setDepthStencilState(context.asteroidDepth)
+            rocks.setFragmentTexture(context.noiseTexture, index: 0)
+            for field in ship.asteroidFields {
+                var uniforms = AsteroidUniforms(
+                    viewRot: simd_float4x4(view),
+                    start: SIMD4(field.relativeStart, field.length),
+                    axis: SIMD4(field.axis, field.radius),
+                    side: SIMD4(field.side, field.seed),
+                    light: SIMD4(field.toLight, ship.time),
+                    lightColor: SIMD4(field.lightColor, field.visibility),
+                    viewport: SIMD4(width, height, focal, pointScale))
+                rocks.setVertexBytes(&uniforms, length: MemoryLayout<AsteroidUniforms>.stride, index: 1)
+                rocks.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: field.count)
             }
+            rocks.endEncoding()
+            guard let rest = makePass(target: target, clear: false, depth: nil, commandBuffer: commandBuffer) else { return }
+            encoder = rest
+        }
+
+        // Star discs and planets, farthest first, so a planet can pass in front of its star.
+        var bodies: [(distance: Float, draw: (MTLRenderCommandEncoder) -> Void)] = []
+        for disc in discs {
+            var uniforms = disc.uniforms
+            bodies.append((disc.distance, { encoder in
+                encoder.setRenderPipelineState(self.context.closeStarPipeline)
+                encoder.setFragmentBytes(&uniforms, length: MemoryLayout<CloseStarUniforms>.stride, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            }))
+        }
+        if !classic {
+            for planet in ship.planets {
+                guard let (uniforms, scissor) = planetUniforms(planet, ship: ship, view: view, cameraToWorld: cameraToWorld,
+                                                               focal: focal, width: width, height: height) else { continue }
+                var values = uniforms
+                bodies.append((simd_length(planet.relativeCenter), { encoder in
+                    encoder.setRenderPipelineState(self.context.planetPipeline)
+                    encoder.setFragmentBytes(&values, length: MemoryLayout<PlanetUniforms>.stride, index: 0)
+                    encoder.setFragmentTexture(self.context.noiseTexture, index: 0)
+                    encoder.setScissorRect(scissor)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                    encoder.setScissorRect(MTLScissorRect(x: 0, y: 0, width: target.width, height: target.height))
+                }))
+            }
+        }
+        for body in bodies.sorted(by: { $0.distance > $1.distance }) {
+            body.draw(encoder)
         }
 
         if !classic, ship.flash > 0.002 || ship.glow > 0.002 {
@@ -169,6 +232,78 @@ final class StarfieldRenderer {
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         }
         encoder.endEncoding()
+    }
+
+    private func makePass(target: MTLTexture, clear: Bool, depth: MTLTexture?,
+                          commandBuffer: MTLCommandBuffer) -> MTLRenderCommandEncoder? {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = clear ? .clear : .load
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        if let depth {
+            pass.depthAttachment.texture = depth
+            pass.depthAttachment.loadAction = .clear
+            pass.depthAttachment.storeAction = .dontCare
+            pass.depthAttachment.clearDepth = 1
+        }
+        let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass)
+        encoder?.label = depth == nil ? "Starfield" : "Asteroids"
+        return encoder
+    }
+
+    private func depthTarget(width: Int, height: Int) -> MTLTexture? {
+        if depthTexture?.width != width || depthTexture?.height != height {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: MetalContext.depthPixelFormat, width: width, height: height, mipmapped: false)
+            descriptor.usage = .renderTarget
+            descriptor.storageMode = .private
+            depthTexture = context.device.makeTexture(descriptor: descriptor)
+        }
+        return depthTexture
+    }
+
+    /// Uniforms for one planet, and the screen rectangle it (with its rings)
+    /// can cover. Nil when it's behind the camera or off screen.
+    private func planetUniforms(_ planet: PlanetFrame, ship: ShipFrame, view: simd_quatf, cameraToWorld: simd_quatf,
+                                focal: Float, width: Float, height: Float) -> (PlanetUniforms, MTLScissorRect)? {
+        let bound = planet.radius * max(planet.ringOpacity > 0 ? planet.ringOuter : 1, 1.1) * 1.05
+        let center = view.act(planet.relativeCenter)
+        var rect = MTLScissorRect(x: 0, y: 0, width: Int(width), height: Int(height))
+        if simd_length(center) > bound * 1.05 {
+            // Bound the planet with the screen box of a cube around it.
+            var minX = Float.infinity, maxX = -Float.infinity, minY = Float.infinity, maxY = -Float.infinity
+            var crossesCamera = false
+            for i in 0..<8 {
+                let corner = center + SIMD3<Float>(i & 1 == 0 ? -bound : bound,
+                                                   i & 2 == 0 ? -bound : bound,
+                                                   i & 4 == 0 ? -bound : bound)
+                if corner.z > -1e-3 * bound { crossesCamera = true; break }
+                let p = SIMD2(corner.x, corner.y) * (focal / -corner.z)
+                minX = min(minX, width / 2 + p.x); maxX = max(maxX, width / 2 + p.x)
+                minY = min(minY, height / 2 - p.y); maxY = max(maxY, height / 2 - p.y)
+            }
+            if !crossesCamera {
+                let x0 = Int(max(minX.rounded(.down), 0)), x1 = Int(min(maxX.rounded(.up), width))
+                let y0 = Int(max(minY.rounded(.down), 0)), y1 = Int(min(maxY.rounded(.up), height))
+                guard x1 > x0, y1 > y0 else { return nil }
+                rect = MTLScissorRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+            } else if center.z > bound {
+                return nil
+            }
+        }
+        let toLocal = planet.rotation.inverse
+        let uniforms = PlanetUniforms(
+            cameraToLocal: simd_float4x4(toLocal * cameraToWorld),
+            origin: SIMD4(toLocal.act(-planet.relativeCenter) / planet.radius, ship.time),
+            viewport: SIMD4(width, height, focal, 0),
+            light: SIMD4(toLocal.act(planet.toStar), 0),
+            lightColor: SIMD4(planet.starColor, planet.ringInner),
+            bandA: SIMD4(planet.bandA, planet.ringOuter),
+            bandB: SIMD4(planet.bandB, planet.ringOpacity),
+            highlight: SIMD4(planet.highlight, planet.seed),
+            ringColor: SIMD4(planet.ringColor, planet.bandCount))
+        return (uniforms, rect)
     }
 
     private func drawComets(_ comets: [CometFrame], view: simd_quatf, focal: Float, width: Float, height: Float,
@@ -241,7 +376,7 @@ final class StarfieldRenderer {
     /// Close stars big enough on screen to draw as discs, nearest last.
     private func closeStarDiscs(ship: ShipFrame, view: simd_quatf, focal: Float,
                                 width: Float, height: Float, pointScale: Float)
-        -> [(catalogIndex: Float, uniforms: CloseStarUniforms)] {
+        -> [(catalogIndex: Float, distance: Float, uniforms: CloseStarUniforms)] {
         let stars = ship.closeStars.sorted { simd_length($0.relative) > simd_length($1.relative) }
         return stars.compactMap { star in
             let distance = simd_length(star.relative)
@@ -255,7 +390,7 @@ final class StarfieldRenderer {
             let limit = 4 * max(width, height)
             let px = simd_clamp(SIMD2(v.x, v.y) * (focal / -v.z), SIMD2(repeating: -limit), SIMD2(repeating: limit))
             let glare = smoothstep(2 * pointScale, 90 * pointScale, radiusPx) * 0.4
-            return (Float(star.catalogIndex), CloseStarUniforms(
+            return (Float(star.catalogIndex), distance, CloseStarUniforms(
                 center: SIMD4(width / 2 + px.x, height / 2 - px.y, radiusPx, glare),
                 color: SIMD4(star.color, 1),
                 viewport: SIMD4(width, height, 4 * pointScale, 0)

@@ -22,6 +22,11 @@ final class MetalContext {
     let cometPipeline: MTLRenderPipelineState
     /// Comet particles drawn into the reduced-size layer.
     let cometSoftPipeline: MTLRenderPipelineState
+    let planetPipeline: MTLRenderPipelineState
+    let asteroidPipeline: MTLRenderPipelineState
+    /// Depth test for asteroids, which are drawn in a pass with a depth buffer.
+    let asteroidDepth: MTLDepthStencilState
+    static let depthPixelFormat: MTLPixelFormat = .depth32Float
     /// Tiling 3D noise that gives nebulae their shape.
     let noiseTexture: MTLTexture
     /// Nebulae and soft comet particles are drawn into a smaller texture of this format.
@@ -70,6 +75,16 @@ final class MetalContext {
             cometSoftPipeline = try Self.pipeline(device: device, library: library, label: "Comet (soft)",
                                                   vertex: "cometVertex", fragment: "cometFragment",
                                                   blend: .additive, format: Self.nebulaPixelFormat)
+            planetPipeline = try Self.pipeline(device: device, library: library, label: "Planet",
+                                               vertex: "screenVertex", fragment: "planetFragment", blend: .over)
+            asteroidPipeline = try Self.pipeline(device: device, library: library, label: "Asteroids",
+                                                 vertex: "asteroidVertex", fragment: "asteroidFragment",
+                                                 blend: .over, depth: true)
+            let depth = MTLDepthStencilDescriptor()
+            depth.depthCompareFunction = .less
+            depth.isDepthWriteEnabled = true
+            guard let depthState = device.makeDepthStencilState(descriptor: depth) else { return nil }
+            asteroidDepth = depthState
             guard let noise = try Self.makeNoise(device: device, queue: queue, library: library) else { return nil }
             noiseTexture = noise
         } catch {
@@ -133,13 +148,15 @@ final class MetalContext {
 
     private static func pipeline(device: MTLDevice, library: MTLLibrary, label: String,
                                  vertex: String, fragment: String, blend: Blend,
-                                 format: MTLPixelFormat = pixelFormat) throws -> MTLRenderPipelineState {
+                                 format: MTLPixelFormat = pixelFormat,
+                                 depth: Bool = false) throws -> MTLRenderPipelineState {
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.label = label
         descriptor.vertexFunction = library.makeFunction(name: vertex)
         descriptor.fragmentFunction = library.makeFunction(name: fragment)
         let attachment = descriptor.colorAttachments[0]!
         attachment.pixelFormat = format
+        if depth { descriptor.depthAttachmentPixelFormat = depthPixelFormat }
         attachment.isBlendingEnabled = true
         attachment.rgbBlendOperation = .add
         attachment.alphaBlendOperation = .add

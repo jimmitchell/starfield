@@ -561,6 +561,263 @@ enum Shaders {
         return o;
     }
 
+    // MARK: Planets
+
+    struct PlanetUniforms {
+        float4x4 cameraToLocal; // camera space -> planet axes (pole along z)
+        float4 origin;          // xyz camera position in planet radii, w time
+        float4 viewport;        // x,y size (px), z focal (px)
+        float4 light;           // xyz unit toward the star (planet axes)
+        float4 lightColor;      // rgb, w ring inner radius
+        float4 bandA;           // rgb, w ring outer radius
+        float4 bandB;           // rgb, w ring opacity (0 = no rings)
+        float4 highlight;       // rgb, w seed
+        float4 ringColor;       // rgb, w band count
+    };
+
+    // Ring density at radius r (planet radii): broad rings of different
+    // brightness with fine, soft ringlets, a main gap, and soft edges.
+    static float ringDensity(float r, constant PlanetUniforms& u, texture3d<float> noise, sampler s) {
+        float inner = u.lightColor.w, outer = u.bandA.w;
+        float x = (r - inner) / (outer - inner);
+        if (x <= 0.0 || x >= 1.0) { return 0.0; }
+        float seed = u.highlight.w;
+        // Sample the noise along a slanted line so its lattice doesn't show as even grooves.
+        float3 line = float3(x, x * 0.37 + seed, x * 0.61 + seed * 0.5);
+        float broad = noise.sample(s, line * 0.8).x;
+        float mid = noise.sample(s, line * 2.3 + 0.4).y;
+        float fine = noise.sample(s, line * 7.7 + 0.8).z;
+        float d = 0.3 + 1.0 * smoothstep(0.38, 0.62, broad);
+        d *= 0.75 + 0.5 * (mid - 0.5) + 0.25 * (fine - 0.5);
+        d *= smoothstep(0.0, 0.08, x) * smoothstep(1.0, 0.88, x);
+        float gap = exp(-pow((x - 0.66) / 0.022, 2.0));
+        return clamp(d * (1.0 - 0.92 * gap), 0.0, 1.0);
+    }
+
+    fragment float4 planetFragment(ScreenOut in [[stage_in]],
+                                   constant PlanetUniforms& u [[buffer(0)]],
+                                   texture3d<float> noise [[texture(0)]]) {
+        constexpr sampler s(address::repeat, filter::linear);
+        float2 px = in.position.xy - u.viewport.xy * 0.5;
+        float3 dirCam = normalize(float3(px.x, -px.y, -u.viewport.z));
+        float3 d = normalize((u.cameraToLocal * float4(dirCam, 0.0)).xyz);
+        float3 o = u.origin.xyz;
+        float3 L = u.light.xyz;
+        float3 sun = u.lightColor.rgb;
+
+        // The planet: a unit sphere, antialiased by how close the ray passes.
+        float b = dot(o, d);
+        float closest = sqrt(max(dot(o, o) - b * b, 0.0));
+        float coverage = b < 0.0 ? clamp((1.0 - closest) / max(fwidth(closest), 1e-6) + 0.5, 0.0, 1.0) : 0.0;
+        float h2 = b * b - (dot(o, o) - 1.0);
+        float tPlanet = h2 > 0.0 ? -b - sqrt(h2) : -b;
+        float4 planet = float4(0.0);
+        if (coverage > 0.0) {
+            float3 n = normalize(o + d * max(tPlanet, 0.0));
+            // Cloud bands, warped by turbulence, drifting slowly in longitude.
+            float lon = atan2(n.y, n.x) + u.origin.w * 0.01;
+            float rxy = sqrt(max(1.0 - n.z * n.z, 0.0));
+            float3 q = float3(cos(lon) * rxy, sin(lon) * rxy, n.z) * 1.4 + u.highlight.w;
+            // Turbulence stretched along longitude, so it shears the bands into
+            // wisps rather than blobs.
+            float3 qs = float3(q.x, q.y, q.z * 4.0);
+            float4 t = noise.sample(s, qs * 1.2) * 0.6 + noise.sample(s, qs * 3.1 + 0.3) * 0.3
+                     + noise.sample(s, qs * 7.3 + 0.7) * 0.1;
+            float lat = n.z + (t.x - 0.5) * 0.06;
+            // Band strength and color vary from band to band.
+            float bandIndex = floor(lat * u.ringColor.w + 0.5);
+            float bandVar = noise.sample(s, float3(bandIndex * 0.37 + u.highlight.w, 0.5, 0.5)).y;
+            float band = 0.5 + 0.5 * sin(lat * u.ringColor.w * 3.14159);
+            float3 color = mix(u.bandB.rgb, u.bandA.rgb, smoothstep(0.25, 0.75, band));
+            color = mix(color, u.highlight.rgb, smoothstep(0.55, 0.8, bandVar) * smoothstep(0.6, 1.0, band) * 0.8);
+            color *= 0.88 + 0.24 * (t.w - 0.5) * 2.0 * 0.5 + 0.12 * (bandVar - 0.5);
+
+            float ndl = dot(n, L);
+            float lit = max(ndl, 0.0) * 0.92 + smoothstep(-0.12, 0.12, ndl) * 0.08;
+            float mu = max(dot(n, -d), 0.0);
+            lit *= 0.6 + 0.4 * pow(mu, 0.35);
+            // The rings' shadow on the clouds.
+            if (u.bandB.w > 0.0 && abs(L.z) > 1e-4) {
+                float tr = -n.z / L.z;
+                if (tr > 0.0) {
+                    float3 hit = n + L * tr;
+                    lit *= 1.0 - ringDensity(length(hit.xy), u, noise, s) * u.bandB.w * 0.85;
+                }
+            }
+            float rim = pow(1.0 - mu, 4.0) * smoothstep(-0.25, 0.35, ndl);
+            float3 shade = color * sun * lit * 1.05 + mix(color, float3(0.6, 0.8, 1.0), 0.5) * sun * rim * 0.35
+                         + color * 0.006;
+            planet = float4(shade * coverage, coverage);
+        }
+
+        // The rings, in the planet's equatorial plane.
+        float4 ring = float4(0.0);
+        float tRing = -1.0;
+        if (u.bandB.w > 0.0 && abs(d.z) > 1e-6) {
+            float t = -o.z / d.z;
+            if (t > 0.0) {
+                float3 p = o + d * t;
+                float density = ringDensity(length(p.xy), u, noise, s) * u.bandB.w;
+                if (density > 0.001) {
+                    tRing = t;
+                    // Lit face toward the star; the far face glows faintly through.
+                    bool litFace = (o.z > 0.0) == (L.z > 0.0);
+                    float light = (litFace ? 1.0 : 0.45) * (0.25 + 0.75 * sqrt(abs(L.z)));
+                    // The planet's shadow across the rings, with a soft edge.
+                    float bb = dot(p, L);
+                    if (bb < 0.0) {
+                        float miss = sqrt(max(dot(p, p) - bb * bb, 0.0));
+                        light *= mix(0.05, 1.0, smoothstep(0.96, 1.04, miss));
+                    }
+                    float3 c = u.ringColor.rgb * sun * light * 0.95;
+                    ring = float4(c * density, density);
+                }
+            }
+        }
+
+        // Front to back.
+        bool ringInFront = tRing > 0.0 && (coverage <= 0.0 || tRing < tPlanet);
+        float4 front = ringInFront ? ring : planet;
+        float4 back = ringInFront ? planet : (tRing > 0.0 && coverage < 1.0 ? ring : float4(0.0));
+        if (!ringInFront && coverage >= 1.0) { back = float4(0.0); }
+        return float4(front.rgb + back.rgb * (1.0 - front.a), front.a + back.a * (1.0 - front.a));
+    }
+
+    // MARK: Asteroids
+
+    struct AsteroidUniforms {
+        float4x4 viewRot;   // world -> camera
+        float4 start;       // xyz field start relative to camera, w length
+        float4 axis;        // xyz unit along the field, w radius
+        float4 side;        // xyz unit across, w seed
+        float4 light;       // xyz unit toward the light (world), w time
+        float4 lightColor;  // rgb, w visibility
+        float4 viewport;    // x,y size (px), z focal (px), w px per point
+    };
+
+    struct AsteroidOut {
+        float4 position [[position]];
+        float2 local;       // in rock radii
+        float3 light;       // toward the light, camera space
+        float3 spinAxis;
+        float spin;
+        float seed;
+        float fade;
+        float depth;
+        float3 tint;
+        float stretch;      // how elongated the rock is (1 = round)
+    };
+
+    vertex AsteroidOut asteroidVertex(uint vid [[vertex_id]],
+                                      uint iid [[instance_id]],
+                                      constant AsteroidUniforms& u [[buffer(1)]]) {
+        AsteroidOut o;
+        o.position = float4(4.0, 4.0, 0.0, 1.0);
+        o.local = float2(0.0);
+        o.light = float3(0.0, 0.0, 1.0);
+        o.spinAxis = float3(0.0, 0.0, 1.0);
+        o.spin = 0.0;
+        o.seed = 0.0;
+        o.fade = 0.0;
+        o.depth = 1.0;
+        o.tint = float3(1.0);
+        o.stretch = 1.0;
+
+        uint key = iid * 9u + uint(u.side.w * 1000.0) * 7919u;
+        float h1 = hash01(key), h2 = hash01(key + 1u), h3 = hash01(key + 2u), h4 = hash01(key + 3u);
+        float h5 = hash01(key + 4u), h6 = hash01(key + 5u), h7 = hash01(key + 6u), h8 = hash01(key + 7u);
+        float3 up = cross(u.axis.xyz, u.side.xyz);
+        float along = h1 * u.start.w;
+        // Denser toward the middle of the band.
+        float across = u.axis.w * pow(h2, 0.7);
+        float angle = h3 * 6.2831853;
+        float3 rel = u.start.xyz + u.axis.xyz * along + (u.side.xyz * cos(angle) + up * sin(angle)) * across;
+        // Mostly small rocks, a few large ones.
+        float radius = 0.35 * exp(pow(h4, 2.2) * 3.2);
+
+        float3 v = (u.viewRot * float4(rel, 0.0)).xyz;
+        float depth = -v.z;
+        if (depth < radius * 1.3) { return o; }
+        float fade = (1.0 - smoothstep(650.0, 1100.0, depth)) * u.lightColor.w;
+        // Fade in along the ends of the field, too.
+        fade *= smoothstep(0.0, 0.08, h1) * smoothstep(1.0, 0.92, h1);
+        if (fade <= 0.002) { return o; }
+
+        float focal = u.viewport.z;
+        float2 center = v.xy * (focal / depth);
+        float radiusPx = radius * focal / depth;
+        float minPx = 0.9 * u.viewport.w;
+        if (radiusPx < minPx) {
+            fade *= (radiusPx * radiusPx) / (minPx * minPx);
+            radiusPx = minPx;
+        }
+        if (fade <= 0.002) { return o; }
+        radiusPx = min(radiusPx, u.viewport.y * 1.5);
+
+        float extent = 1.4;
+        float2 corner = float2((vid & 1) ? 1.0 : -1.0, (vid & 2) ? 1.0 : -1.0) * extent;
+        o.position = float4((center + corner * radiusPx) / (u.viewport.xy * 0.5), 0.0, 1.0);
+        o.local = corner;
+        o.light = normalize((u.viewRot * float4(u.light.xyz, 0.0)).xyz);
+        float z = h5 * 2.0 - 1.0, a = h6 * 6.2831853, r = sqrt(max(1.0 - z * z, 0.0));
+        o.spinAxis = float3(r * cos(a), r * sin(a), z);
+        o.spin = u.light.w * (0.15 + h7 * 0.6) + h8 * 6.28;
+        o.seed = h7 * 37.0 + h8 * 11.0;
+        o.fade = fade;
+        o.depth = clamp(depth / 2000.0, 0.0, 1.0);
+        o.tint = mix(float3(0.3, 0.28, 0.26), float3(0.42, 0.38, 0.33), h8) * mix(1.0, 0.7, h5) * u.lightColor.rgb;
+        o.stretch = 1.0 + h6 * h6 * 0.9;
+        return o;
+    }
+
+    struct AsteroidPixel {
+        float4 color [[color(0)]];
+        float depth [[depth(any)]];
+    };
+
+    static float3 rotateAbout(float3 v, float3 axis, float angle) {
+        float c = cos(angle), s = sin(angle);
+        return v * c + cross(axis, v) * s + axis * dot(axis, v) * (1.0 - c);
+    }
+
+    // A lumpy, tumbling rock drawn on a flat sprite: a noisy outline, and
+    // normals bent by 3D noise that turns with the rock.
+    fragment AsteroidPixel asteroidFragment(AsteroidOut in [[stage_in]],
+                                            texture3d<float> noise [[texture(0)]]) {
+        constexpr sampler s(address::repeat, filter::linear);
+        // Elongated along a direction that turns as the rock tumbles.
+        float turn = in.spin * 0.35 + in.seed;
+        float2 axisDir = float2(cos(turn), sin(turn));
+        float2 local = in.local;
+        float along = dot(local, axisDir);
+        float2 uv = (local - axisDir * along) + axisDir * (along / in.stretch);
+        uv *= mix(1.0, 1.25, (in.stretch - 1.0) / 0.9);
+        float rr = length(uv);
+        float ang = atan2(uv.y, uv.x);
+        float3 ring = float3(cos(ang + in.spin * 0.25), sin(ang + in.spin * 0.25), 0.0);
+        float edge = 0.78 + 0.32 * noise.sample(s, ring * 0.3 + in.seed).x
+                   + 0.14 * noise.sample(s, ring * 0.9 + in.seed * 1.7).y;
+        float coverage = clamp((edge - rr) / max(fwidth(rr), 1e-4) + 0.5, 0.0, 1.0);
+        if (coverage <= 0.0) { discard_fragment(); }
+
+        float2 q = uv / edge;
+        float3 n = normalize(float3(q, sqrt(max(1.0 - dot(q, q), 0.0))));
+        float3 body = rotateAbout(n, in.spinAxis, in.spin);
+        float4 bump = noise.sample(s, body * 0.8 + in.seed) - 0.5;
+        float4 detail = noise.sample(s, body * 2.4 + in.seed * 2.0) - 0.5;
+        float3 bent = normalize(n + bump.xyz * 0.55 + detail.xyz * 0.3);
+        float ndl = dot(bent, in.light);
+        // Hard light from one side, with a little fill so the dark side isn't void.
+        float lit = max(ndl, 0.0) * 1.35 + 0.025;
+        float3 albedo = in.tint * (0.8 + bump.w * 0.6 + detail.w * 0.3);
+
+        AsteroidPixel out;
+        float a = coverage * in.fade;
+        out.color = float4(albedo * lit * a, a);
+        out.depth = in.depth;
+        return out;
+    }
+
     fragment float4 cometFragment(CometOut in [[stage_in]]) {
         float r2 = dot(in.local, in.local);
         // Gaussian cut to zero at the sprite's edge (2.2 radii).

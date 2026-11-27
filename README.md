@@ -5,8 +5,9 @@ classic Mac screen savers, but with more to see along the way.
 
 **Status:** step 4 of 6, in progress. The ship starts in the outer solar
 system, falls past the Sun, and flies between real, named stars. Every few
-minutes it warps out to generated deep space, where it comes across nebulae
-and comets, and later returns to a different part of the real sky.
+minutes it warps out to generated deep space, where it comes across nebulae,
+comets and asteroid fields, and later returns to a different part of the real
+sky. About half the stars it visits have a giant planet, often ringed.
 
 ## Features
 
@@ -30,6 +31,12 @@ and comets, and later returns to a different part of the real sky.
 - **Comets:** a bright head with a straight, streaming blue gas tail and a
   broader, curved dust tail. Sometimes the ship passes the head, sometimes it
   flies through the tail.
+- **Asteroid fields:** long bands of tumbling, lumpy rocks lit from one side,
+  which the ship flies down the middle of.
+- **Ringed planets:** about half the stars have a giant planet with cloud
+  bands, and most have rings. The ship visits the planet first, seeing it
+  partly lit with its star beside it, slows to watch it grow, then sweeps
+  past and on to the star. The rings and the planet shadow each other.
 - **A flight that changes:** the ship cruises, banks into turns, climbs and
   dives, speeds up, and drifts with a slow roll and a sideways slide. It eases
   between maneuvers with momentum rather than snapping.
@@ -41,10 +48,11 @@ and comets, and later returns to a different part of the real sky.
   ProMotion. A frame takes 0.6–1.5 ms of GPU time on a 6K display, and about
   3 ms inside a nebula.
 
-Nebulae and comets appear in the Cinematic style only; Classic stays plain.
+Nebulae, comets, asteroids and planets appear in the Cinematic style only;
+Classic stays plain.
 
-Planned: ringed planets, asteroid fields and a black hole; a journey that
-continues between sessions; full Options panel; signed releases.
+Planned: a black hole; a journey that continues between sessions; full
+Options panel; signed releases.
 
 ## Requirements
 
@@ -77,6 +85,7 @@ for development than going through System Settings.
 | ⌘J | Warp now (to deep space, or back home) |
 | ⌘N | Next maneuver, or next star |
 | ⌘E | Show a set piece (warps to deep space first if needed) |
+| ⌘P | Planet at every star (on/off) |
 | ⌃⌘F | Full screen |
 
 The window title shows where the ship is headed, or the deep-space region,
@@ -91,8 +100,9 @@ preview="build/Debug/Starfield Preview.app/Contents/MacOS/Starfield Preview"
 "$preview" --snapshot frame.png --size 6016x3384 --bench   # median GPU time over 60 frames
 "$preview" --snapshot nebula.png --encounter nebula --after 12  # 12 s after finding one
 "$preview" --snapshot comet.png --encounter comet --seed 6      # a different flight
+"$preview" --snapshot planet.png --time 50 --planets           # every star has a planet
 "$preview" --schedule                                 # list the upcoming maneuvers
-"$preview" --trace 40 60    # each frame from 40 to 60 s: where nearby stars appear (--quat adds the view)
+"$preview" --trace 40 60    # each frame from 40 to 60 s: where nearby stars appear (--quat, --speed add more)
 "$preview" --snapshot f.png --time 40 --frames 120  # 120 consecutive frames: f-0000.png …
 ```
 
@@ -105,7 +115,7 @@ A flight is chosen from a seed, so the same options always render the same frame
 | Path | Contents |
 | --- | --- |
 | `project.yml` | XcodeGen spec; generates `Starfield.xcodeproj` |
-| `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, set pieces, regions, settings |
+| `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, set pieces, planets, regions, settings |
 | `Resources/Catalog` | Real star catalog (CC BY-SA 4.0, derived from HYG) |
 | `Sources/Saver` | `ScreenSaverView` subclass and Options sheet |
 | `Sources/Preview` | Preview app and snapshot mode |

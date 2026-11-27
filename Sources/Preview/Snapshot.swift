@@ -21,6 +21,7 @@ enum Snapshot {
         if let index = arguments.firstIndex(of: "--trace"), index + 2 < arguments.count,
            let start = Double(arguments[index + 1]), let end = Double(arguments[index + 2]) {
             let voyage = Voyage(seed: value("--seed").flatMap { UInt64($0) } ?? MetalContext.skySeed)
+            voyage.alwaysPlanets = arguments.contains("--planets")
             let fps = 60.0
             let focal = 540 / tan(Double(WindowOffset.verticalFOV) / 2)
             var t = 0.0
@@ -30,6 +31,11 @@ enum Snapshot {
                 guard t >= start else { continue }
                 let frame = voyage.frame(shutter: 1 / fps)
                 var line = String(format: "%7.3f %-40@", t, voyage.status as NSString)
+                if arguments.contains("--speed"), let trip = voyage.trip {
+                    let remaining = simd_distance(voyage.position, trip.aimPoint)
+                    line += String(format: "  speed %.4e remaining %.4e target %.4e ratio %.3f",
+                                   voyage.speed, remaining, trip.speed(at: voyage.position), voyage.speed / remaining)
+                }
                 if arguments.contains("--quat") {
                     let q = frame.orientation.vector
                     line += String(format: "  q %.9f %.9f %.9f %.9f", q.x, q.y, q.z, q.w)
@@ -51,7 +57,7 @@ enum Snapshot {
             return 0
         }
         guard let path = value("--snapshot") else {
-            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--encounter nebula|comet [--after s]] [--seed n] [--frames n] [--bench]")
+            print("usage: --snapshot out.png [--time s] [--warp s] [--style cinematic|classic] [--size WxH] [--scale n] [--look left|forward|right] [--encounter nebula|comet|asteroids [--after s]] [--planets] [--seed n] [--frames n] [--bench]")
             print("       --schedule   (list the first maneuvers)")
             return 2
         }
@@ -68,6 +74,8 @@ enum Snapshot {
         }
 
         let voyage = Voyage(seed: value("--seed").flatMap { UInt64($0) } ?? MetalContext.skySeed)
+        // --planets: every star has a planet (for testing).
+        voyage.alwaysPlanets = arguments.contains("--planets")
         let fps = 60.0
         for _ in 0..<Int(time * fps) { voyage.step(by: 1 / fps) }
         // --warp s: start a jump after --time, then fly s more seconds into it.

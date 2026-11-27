@@ -39,6 +39,42 @@ struct ShipFrame {
     var closeStars: [CloseStar]
     var nebulae: [NebulaFrame] = []
     var comets: [CometFrame] = []
+    var planets: [PlanetFrame] = []
+    var asteroidFields: [AsteroidFrame] = []
+}
+
+/// A planet as the renderer sees it, relative to the camera.
+struct PlanetFrame {
+    var relativeCenter: SIMD3<Float>
+    var radius: Float
+    var rotation: simd_quatf
+    /// Unit vector from the planet toward its star, world axes.
+    var toStar: SIMD3<Float>
+    var starColor: SIMD3<Float>
+    var bandA: SIMD3<Float>
+    var bandB: SIMD3<Float>
+    var highlight: SIMD3<Float>
+    var bandCount: Float
+    var ringInner: Float
+    var ringOuter: Float
+    var ringOpacity: Float
+    var ringColor: SIMD3<Float>
+    var seed: Float
+}
+
+/// An asteroid field as the renderer sees it, relative to the camera.
+struct AsteroidFrame {
+    /// Start of the field's center line, relative to the camera.
+    var relativeStart: SIMD3<Float>
+    var axis: SIMD3<Float>
+    var side: SIMD3<Float>
+    var length: Float
+    var radius: Float
+    var toLight: SIMD3<Float>
+    var lightColor: SIMD3<Float>
+    var seed: Float
+    var count: Int
+    var visibility: Float
 }
 
 /// A nebula as the renderer sees it, relative to the camera.
@@ -105,6 +141,12 @@ final class Voyage {
     private var nextDestination: NamedStar?
     private var forceNextLeg = false
 
+    private var planetMaker: PlanetMaker
+    /// Planets near the route (the current system's and the last one's).
+    private var planets: [Planet] = []
+    /// Give every star a planet (preview and snapshot testing).
+    var alwaysPlanets = false
+
     private var scheduler: EncounterScheduler
     /// The set piece the ship is approaching or has just passed (deep space only).
     private(set) var encounter: Encounter?
@@ -149,6 +191,7 @@ final class Voyage {
         director = FlightDirector(seed: seed)
         rng = SplitMix64(seed: seed ^ 0x5E61_0700_0000_0002)
         scheduler = EncounterScheduler(seed: seed)
+        planetMaker = PlanetMaker(seed: seed)
         maneuver = director.next()
         if let catalog = StarCatalog.shared {
             navigator = Navigator(catalog: catalog, seed: seed)
@@ -171,11 +214,12 @@ final class Voyage {
         switch phase {
         case .realSky:
             guard let trip, let destination = trip.destination else { return "Leaving the neighborhood" }
+            let name = trip.planet?.name ?? destination.name
             let distance = simd_distance(position, trip.destinationPosition) / ly
             let distanceText = distance < 0.05
                 ? String(format: "%.1f AU", distance * 63_241)
                 : String(format: "%.1f ly", distance)
-            return "→ \(destination.name) · \(distanceText) · \(String(format: "%.2f", speed / ly)) ly/s"
+            return "→ \(name) · \(distanceText) · \(String(format: "%.2f", speed / ly)) ly/s"
         case .deepSpace:
             let home = navigator != nil && deepSpaceRemaining.isFinite
                 ? String(format: " · home in %.0f s", max(deepSpaceRemaining, 0)) : ""
@@ -320,14 +364,20 @@ final class Voyage {
         var target = simd_quatd(angle: 0, axis: SIMD3(0, 1, 0))
         if phase == .realSky, warpSequence == nil, let catalog = StarCatalog.shared {
             var best: (weight: Double, rotation: simd_quatd)?
-            // Only the star ahead: once a star is passed, the hand-off turns the view away from it.
-            for named in [trip?.destination].compactMap({ $0 }) {
+            // Only the body ahead: once it's passed, the hand-off turns the view away from it.
+            var bodies: [(position: SIMD3<Double>, radius: Double)] = []
+            if let planet = trip?.planet {
+                bodies.append((planet.center, planet.radius))
+            } else if let named = trip?.destination {
                 let star = catalog.star(named)
-                let toStar = star.position - position
-                let distance = simd_length(toStar)
-                let direction = toStar / distance
+                bodies.append((star.position, star.radius))
+            }
+            for body in bodies {
+                let toBody = body.position - position
+                let distance = simd_length(toBody)
+                let direction = toBody / distance
                 let angle = acos(min(max(simd_dot(forward, direction), -1), 1))
-                let angularRadius = star.radius / distance
+                let angularRadius = body.radius / distance
                 let weight = smoothstep(0.003, 0.02, angularRadius) * smoothstep(1.9, 1.2, angle)
                 guard weight > 0, best == nil || weight > best!.weight else { continue }
                 let axis = simd_cross(forward, direction)
@@ -376,7 +426,9 @@ final class Voyage {
             realSky: phase == .realSky ? 1 : 0,
             closeStars: closeStars(),
             nebulae: nebulaFrames(),
-            comets: cometFrames()
+            comets: cometFrames(),
+            planets: planetFrames(),
+            asteroidFields: asteroidFrames()
         )
     }
 
@@ -415,15 +467,20 @@ final class Voyage {
 
         if forceNextLeg || trip.isComplete(position: position) {
             forceNextLeg = false
-            if trip.destination != nil {
+            let leavingPlanet = trip.planet != nil
+            if trip.destination != nil, !leavingPlanet {
                 previousStar = trip.destination
                 tripsLeft -= 1
             }
             if let lastTarget { handoff = (lastTarget, targetSpin, 0) }
-            if tripsLeft > 0, let next = nextDestination ?? navigator.chooseDestination(from: position) {
+            legAge = 0
+            if leavingPlanet, let star = trip.destination {
+                // On from the planet to its star: a short hop, so a quicker arrival.
+                trip = navigator.trip(to: star, from: position, forward: forward,
+                                      departureEase: trip.flybyDistance, arriveDuration: 12)
+            } else if tripsLeft > 0, let next = nextDestination ?? navigator.chooseDestination(from: position) {
                 nextDestination = nil
-                trip = navigator.trip(to: next, from: position, forward: forward, departureEase: trip.flybyDistance)
-                legAge = 0
+                trip = plannedTrip(to: next, navigator: &navigator, departureEase: trip.flybyDistance)
             } else {
                 trip = navigator.departure(from: position, forward: forward, departureEase: trip.flybyDistance)
             }
@@ -454,12 +511,45 @@ final class Voyage {
         }
         let alignment = pow(max((cosine + 1) / 2, 0.1), 2)
         let targetSpeed = trip.speed(at: position) * alignment
-        speed += (targetSpeed - speed) * ease(dt, seconds: 0.3)
+        // Slowing down follows the target closely: with an exponential arrival,
+        // a lag longer than 1/(4 × arrival rate) makes the ship overshoot.
+        speed += (targetSpeed - speed) * ease(dt, seconds: targetSpeed < speed ? 0.1 : 0.3)
 
         var targets = FlightTargets(speed: targetSpeed)
         targets.turnRate = heading.inverse.act(turnWorld)
         targets.bankPerYaw = 1.5
         return targets
+    }
+
+    /// A trip to `star`, which about half the time goes by way of one of its planets.
+    private func plannedTrip(to star: NamedStar, navigator: inout Navigator, departureEase: Double) -> Trip {
+        if let catalog = StarCatalog.shared, alwaysPlanets || planetMaker.chance(0.5) {
+            let arrival = simd_normalize(catalog.star(star).position - position)
+            let planet = planetMaker.planet(orbiting: catalog.star(star), named: star.name, arrival: arrival)
+            planets.append(planet)
+            if planets.count > 2 { planets.removeFirst() }
+            return navigator.trip(toPlanet: planet, of: star, from: position, departureEase: departureEase)
+        }
+        return navigator.trip(to: star, from: position, forward: forward, departureEase: departureEase)
+    }
+
+    private func planetFrames() -> [PlanetFrame] {
+        guard phase == .realSky else { return [] }
+        return planets.compactMap { planet in
+            let relative = planet.center - position
+            // Skip planets too far away to see (well under a pixel).
+            guard planet.radius * 3 / simd_length(relative) > 2e-4 else { return nil }
+            return PlanetFrame(relativeCenter: SIMD3<Float>(relative),
+                               radius: Float(planet.radius),
+                               rotation: simd_quatf(vector: SIMD4<Float>(planet.rotation.vector)),
+                               toStar: SIMD3<Float>(simd_normalize(planet.starPosition - planet.center)),
+                               starColor: planet.starColor,
+                               bandA: planet.bandA, bandB: planet.bandB, highlight: planet.highlight,
+                               bandCount: planet.bandCount,
+                               ringInner: planet.ringInner, ringOuter: planet.ringOuter,
+                               ringOpacity: planet.ringOpacity, ringColor: planet.ringColor,
+                               seed: planet.seed)
+        }
     }
 
     private func closeStars() -> [CloseStar] {
@@ -578,6 +668,22 @@ final class Voyage {
         encounter.flatMap { $0.passed ? nil : SIMD3<Float>($0.aimPoint - position) }
     }
 
+    private func asteroidFrames() -> [AsteroidFrame] {
+        guard let encounter, case .asteroids(let field) = encounter.body else { return [] }
+        let visibility = encounter.visibility(from: position)
+        guard visibility > 0.001 else { return [] }
+        return [AsteroidFrame(relativeStart: SIMD3<Float>(field.start - position),
+                              axis: SIMD3<Float>(field.axis),
+                              side: SIMD3<Float>(field.side),
+                              length: Float(field.length),
+                              radius: Float(field.radius),
+                              toLight: SIMD3<Float>(field.toLight),
+                              lightColor: field.lightColor,
+                              seed: field.seed,
+                              count: field.count,
+                              visibility: Float(visibility))]
+    }
+
     private func cometFrames() -> [CometFrame] {
         guard let encounter, case .comet(let comet) = encounter.body else { return [] }
         let visibility = encounter.visibility(from: position)
@@ -612,6 +718,7 @@ final class Voyage {
             region = Region.random(differentFrom: region, using: &rng)
             trip = nil
             previousStar = nil
+            planets.removeAll()
             // Often there's something to see the moment the ship arrives.
             encounter = nil
             pendingRegionHop = false
@@ -628,7 +735,8 @@ final class Voyage {
             // distance covered while slowing from warp speed.
             let distance = Double.random(in: 6...14, using: &rng) * StarCatalog.unitsPerLightYear
             position = star.position - forward * (distance + WarpSequence.arrivalRunOut)
-            trip = navigator.trip(to: destination, from: position, forward: forward, departureEase: .greatestFiniteMagnitude / 4)
+            planets.removeAll()
+            trip = plannedTrip(to: destination, navigator: &navigator, departureEase: .greatestFiniteMagnitude / 4)
             self.navigator = navigator
             previousStar = nil
             encounter = nil

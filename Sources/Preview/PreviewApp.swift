@@ -4,7 +4,7 @@ import AppKit
 ///
 /// Window mode keys: ⌘1 Cinematic, ⌘2 Classic, ⌘[ / ⌘] look left / right,
 /// ⌘0 look forward, ⌘J warp now, ⌘N next maneuver, ⌘E show a set piece,
-/// ⌃⌘F full screen.
+/// ⌘P planet at every star, ⌃⌘F full screen.
 ///
 /// Snapshot mode (no window), for checking frames from the command line:
 ///
@@ -104,6 +104,7 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         flightMenu.addItem(withTitle: "Warp Now", action: #selector(warpNow(_:)), keyEquivalent: "j").target = self
         flightMenu.addItem(withTitle: "Next Maneuver", action: #selector(nextManeuver(_:)), keyEquivalent: "n").target = self
         flightMenu.addItem(withTitle: "Show a Set Piece", action: #selector(showSetPiece(_:)), keyEquivalent: "e").target = self
+        flightMenu.addItem(withTitle: "Planet at Every Star", action: #selector(togglePlanets(_:)), keyEquivalent: "p").target = self
         flightItem.submenu = flightMenu
         main.addItem(flightItem)
 
@@ -128,6 +129,10 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         Voyage.shared.startEncounter()
     }
 
+    @objc private func togglePlanets(_ sender: Any?) {
+        Voyage.shared.alwaysPlanets.toggle()
+    }
+
     @objc private func chooseLook(_ sender: NSMenuItem) {
         let aspect = Float(starView.bounds.width / max(starView.bounds.height, 1))
         let hfov = WindowOffset.horizontalFOV(aspect: aspect)
@@ -137,6 +142,9 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(chooseStyle(_:)) {
             item.state = item.tag == settings.style.rawValue ? .on : .off
+        }
+        if item.action == #selector(togglePlanets(_:)) {
+            item.state = Voyage.shared.alwaysPlanets ? .on : .off
         }
         return true
     }

@@ -3,7 +3,7 @@ import simd
 
 /// The kinds of set piece the ship can come across in deep space.
 enum EncounterKind: String, CaseIterable, Sendable {
-    case nebula, comet
+    case nebula, comet, asteroids
 }
 
 /// A glowing cloud of gas and dust, big enough to fly through.
@@ -38,11 +38,29 @@ struct Comet: Sendable {
     var brightness: Float
 }
 
+/// A long band of tumbling rocks lying across the ship's path.
+struct AsteroidField: Sendable {
+    /// One end of the field's center line; the ship enters here.
+    var start: SIMD3<Double>
+    /// Unit vector along the field.
+    var axis: SIMD3<Double>
+    /// Unit vector across it (with `axis`, fixes the field's frame).
+    var side: SIMD3<Double>
+    var length: Double
+    var radius: Double
+    /// Unit vector toward the light that falls on the rocks.
+    var toLight: SIMD3<Double>
+    var lightColor: SIMD3<Float>
+    var seed: Float
+    var count: Int
+}
+
 /// One set piece on the route, with the point the ship steers through.
 struct Encounter: Sendable {
     enum Body: Sendable {
         case nebula(Nebula)
         case comet(Comet)
+        case asteroids(AsteroidField)
     }
 
     var body: Body
@@ -59,6 +77,7 @@ struct Encounter: Sendable {
         switch body {
         case .nebula: .nebula
         case .comet: .comet
+        case .asteroids: .asteroids
         }
     }
 
@@ -163,6 +182,26 @@ struct EncounterScheduler: Sendable {
             let center = head + antisun * length * 0.3
             return Encounter(body: .comet(comet), aimPoint: aim, center: center,
                              fadeNear: 1500, fadeFar: 2350)
+
+        case .asteroids:
+            let length = Double.random(in: 1600...2400, using: &rng)
+            let ahead = close ? Double.random(in: 250...450, using: &rng) : Double.random(in: 1300...1500, using: &rng)
+            let axis = simd_normalize(forward + perpendicular() * 0.15)
+            let start = position + forward * ahead
+            let side = simd_normalize(simd_cross(axis, trueUp))
+            // Light from the side, a little behind, so the rocks show a terminator.
+            let lightDirection: SIMD3<Double> = forward * -0.25 + perpendicular()
+            let tint = simd_mix(SIMD3<Float>(1.0, 0.93, 0.82), region.glowColor, SIMD3(repeating: 0.2))
+            let field = AsteroidField(
+                start: start, axis: axis, side: side, length: length,
+                radius: Double.random(in: 170...250, using: &rng),
+                toLight: simd_normalize(lightDirection),
+                lightColor: tint,
+                seed: Float.random(in: 0..<64, using: &rng),
+                count: 2200)
+            let center = start + axis * (length / 2)
+            return Encounter(body: .asteroids(field), aimPoint: start + axis * length, center: center,
+                             fadeNear: length / 2 + 1500, fadeFar: length / 2 + 2500)
         }
     }
 

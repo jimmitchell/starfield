@@ -8,6 +8,8 @@ import simd
 struct Trip: Sendable {
     /// The star being visited, or nil when the ship is only leaving (before a warp).
     var destination: NamedStar?
+    /// Set when this leg goes to a planet of `destination` rather than the star itself.
+    var planet: Planet?
     var destinationPosition: SIMD3<Double>
     /// The point beside the star that the ship flies through.
     var aimPoint: SIMD3<Double>
@@ -20,6 +22,10 @@ struct Trip: Sendable {
     /// and the distance to the next one shrinks.
     var leaveRate: Double
     var arriveRate: Double
+    /// Within this distance of the aim point the ship slows to `lingerRate`,
+    /// so a planet has time to grow from a dot to a world (0 = no lingering).
+    var lingerDistance: Double = 0
+    static let lingerRate: Double = 0.28
 
     static let maxSpeed: Double = 180
     /// Leaving is quick (the star you leave is behind you); arriving is
@@ -31,7 +37,11 @@ struct Trip: Sendable {
     func speed(at position: SIMD3<Double>) -> Double {
         let leaving = leaveRate * (simd_distance(position, departure) + departureEase)
         guard destination != nil else { return min(leaving, Self.maxSpeed) }
-        let arriving = arriveRate * max(simd_distance(position, aimPoint), flybyDistance)
+        let remaining = max(simd_distance(position, aimPoint), flybyDistance)
+        var arriving = arriveRate * remaining
+        if lingerDistance > 0 {
+            arriving = min(arriving, Self.lingerRate * remaining + arriveRate * max(remaining - lingerDistance, 0))
+        }
         return min(leaving, arriving, Self.maxSpeed)
     }
 
@@ -138,6 +148,32 @@ struct Navigator: Sendable {
                     departureEase: ease,
                     leaveRate: min(max(log(max(half / ease, 2)) / Trip.leaveDuration, 0.3), 3),
                     arriveRate: min(max(log(max(half / flyby, 2)) / arriveDuration, 0.15), 1.5))
+    }
+
+    /// Plan a leg from `position` to a close pass by `planet`.
+    mutating func trip(toPlanet planet: Planet, of star: NamedStar, from position: SIMD3<Double>,
+                       departureEase: Double) -> Trip {
+        let toPlanet = planet.center - position
+        let distance = simd_length(toPlanet)
+        let direction = toPlanet / max(distance, 1e-12)
+        var side = simd_cross(direction, randomUnitVector())
+        if simd_length(side) < 1e-6 { side = simd_cross(direction, SIMD3(0, 0, 1)) }
+        side = simd_normalize(side)
+        // Close enough that the planet fills much of the view, outside the rings.
+        let flyby = planet.radius * Double.random(in: 3.2...4.5, using: &rng)
+        let ease = max(departureEase, flyby)
+        let half = distance / 2
+        var trip = Trip(destination: star,
+                        destinationPosition: planet.center,
+                        aimPoint: planet.center + side * flyby,
+                        flybyDistance: flyby,
+                        departure: position,
+                        departureEase: ease,
+                        leaveRate: min(max(log(max(half / ease, 2)) / Trip.leaveDuration, 0.3), 3),
+                        arriveRate: min(max(log(max(half / flyby, 2)) / Trip.arriveDuration, 0.15), 1.5))
+        trip.planet = planet
+        trip.lingerDistance = planet.radius * 150
+        return trip
     }
 
     /// A trip that only leaves (used before warping out of the real sky).
