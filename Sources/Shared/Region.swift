@@ -14,7 +14,9 @@ struct Region: Equatable, Sendable {
     /// Color of the arrival flash and hyperspace glow.
     var glowColor: SIMD3<Float>
 
-    static let home = Region(name: "Home", tint: SIMD3(1, 1, 1), density: 0.75, brightness: 1,
+    /// The real sky around the Sun. The procedural field only adds faint
+    /// background stars here, so the real constellations stand out.
+    static let home = Region(name: "Home", tint: SIMD3(1, 1, 1), density: 0.6, brightness: 0.25,
                              glowColor: SIMD3(0.45, 0.62, 1.0))
 
     private static let palettes: [Region] = [

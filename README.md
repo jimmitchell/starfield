@@ -3,8 +3,9 @@
 A macOS screen saver that flies you through the stars, in the spirit of the
 classic Mac screen savers, but with more to see along the way.
 
-**Status:** step 2 of 6. The flight now varies, with turns, speed changes and drifting,
-and every few minutes the ship jumps through hyperspace into a new region.
+**Status:** step 3 of 6. The ship starts in the outer solar system, falls past
+the Sun, and flies between real, named stars. Every few minutes it warps out to
+generated deep space and later returns to a different part of the real sky.
 
 ## Features
 
@@ -14,18 +15,26 @@ and every few minutes the ship jumps through hyperspace into a new region.
 - **Ship's windows:** with more than one display, each display looks out a
   different side of the same ship. The main display faces forward, and
   displays to its left and right look sideways, with edges lined up.
+- **The real night sky:** 109,401 real stars with their true positions,
+  brightness and colors, from the HYG database. At the start you see the
+  constellations as they appear from Earth, and they shift as you travel.
+  Trips go between named stars such as Sirius, Vega or Altair. Each star
+  grows from a point into a disc with a corona, and the view turns toward it as
+  you sweep past.
+- **Deep space:** between visits to the real sky, the ship flies through
+  generated regions, each with its own color and density.
 - **A flight that changes:** the ship cruises, banks into turns, climbs and
   dives, speeds up, and drifts with a slow roll and a sideways slide. It eases
   between maneuvers with momentum rather than snapping.
-- **Warp jumps** every few minutes. A glow gathers ahead and the stars stretch
-  into streaks as the view widens, then hyperspace, then a burst of light as the
-  ship arrives in a region with its own color cast and star density.
+- **Warp jumps** link the real sky and deep space. A glow gathers ahead and
+  the stars stretch into streaks as the view widens, then hyperspace, then a
+  burst of light as the ship arrives. Coming home, it drops out of hyperspace
+  with a named star dead ahead.
 - Rendered with Metal and paced by each display's own refresh rate, including
-  ProMotion. A frame takes under 1 ms of GPU time even on a 6K display.
+  ProMotion. A frame takes 0.6–1.5 ms of GPU time on a 6K display.
 
-Planned: real named stars mixed with procedural deep space; nebulae,
-planets, comets and a black hole; a journey that continues between sessions;
-full Options panel; signed releases.
+Planned: nebulae, planets, comets and a black hole; a journey that continues
+between sessions; full Options panel; signed releases.
 
 ## Requirements
 
@@ -55,11 +64,11 @@ for development than going through System Settings.
 | --- | --- |
 | ⌘1 / ⌘2 | Cinematic / Classic |
 | ⌘[ / ⌘0 / ⌘] | Look left / forward / right |
-| ⌘J | Warp now |
-| ⌘N | Next maneuver |
+| ⌘J | Warp now (to deep space, or back home) |
+| ⌘N | Next maneuver, or next star |
 | ⌃⌘F | Full screen |
 
-The window title shows the current maneuver, region and speed.
+The window title shows where the ship is headed, or the deep-space region and maneuver.
 
 The app can also render a single frame to a PNG without opening a window:
 
@@ -78,10 +87,11 @@ A flight is chosen from a seed, so the same options always render the same frame
 | Path | Contents |
 | --- | --- |
 | `project.yml` | XcodeGen spec; generates `Starfield.xcodeproj` |
-| `Sources/Shared` | Renderer, shaders, star generation, flight director, regions, settings |
+| `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, regions, settings |
+| `Resources/Catalog` | Real star catalog (CC BY-SA 4.0, derived from HYG) |
 | `Sources/Saver` | `ScreenSaverView` subclass and Options sheet |
 | `Sources/Preview` | Preview app and snapshot mode |
-| `scripts` | Build and install scripts |
+| `scripts` | Build and install scripts; `make-catalog.py` rebuilds the star catalog |
 
 ### Notes on the macOS screen saver host
 
@@ -93,6 +103,18 @@ which has long-standing bugs. Starfield works around them:
 - Old view instances are never released, and each session adds more. When a
   new instance starts on a display, older ones on that display stop rendering.
 
+## Star catalog
+
+The real stars come from the [HYG Database](https://github.com/astronexus/HYG-Database)
+v4.1 by David Nash, which combines the Hipparcos, Yale Bright Star and Gliese
+catalogs. To rebuild `Resources/Catalog` from a newer copy:
+
+```sh
+scripts/make-catalog.py path/to/hygdata_v41.csv
+```
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The code is MIT-licensed; see [LICENSE](LICENSE). The star catalog in
+`Resources/Catalog` is derived from the HYG Database and is licensed
+CC BY-SA 4.0; see [Resources/Catalog/LICENSE.md](Resources/Catalog/LICENSE.md).

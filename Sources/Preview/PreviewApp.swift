@@ -61,7 +61,7 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
     /// Show what the ship is doing, which helps when tuning the flight.
     private func updateTitle() {
         let voyage = Voyage.shared
-        window.title = "Starfield Preview — \(voyage.maneuver.kind.rawValue) · \(voyage.region.name) · speed \(Int(voyage.speed))"
+        window.title = "Starfield Preview — \(voyage.status)"
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

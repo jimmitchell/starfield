@@ -129,14 +129,24 @@ struct WarpSequence: Sendable {
 
     /// How long the ship stays in hyperspace, chosen per jump.
     let hyperspaceDuration: Double
+    /// Ship speed when the jump began.
+    let startSpeed: Double
     private(set) var elapsed: Double = 0
     private(set) var hasArrived = false
 
-    init(hyperspaceDuration: Double) {
+    init(hyperspaceDuration: Double, startSpeed: Double) {
         self.hyperspaceDuration = hyperspaceDuration
+        self.startSpeed = startSpeed
     }
 
     var arrivalTime: Double { Self.chargeDuration + Self.accelerateDuration + hyperspaceDuration }
+
+    /// Distance the ship still travels after dropping out of hyperspace, while
+    /// it slows from warp speed (the integral of `speed` over the arrival phase).
+    static var arrivalRunOut: Double {
+        let cruise = FlightDirector.cruiseSpeed
+        return cruise * arriveDuration + (warpSpeed - cruise) / 7 * (1 - exp(-7 * arriveDuration))
+    }
     var isFinished: Bool { elapsed >= arrivalTime + Self.arriveDuration }
 
     /// Advance; returns true on the frame the ship drops out of hyperspace.
@@ -156,7 +166,7 @@ struct WarpSequence: Sendable {
         let low = FlightDirector.cruiseSpeed * 0.45
         if t < charge {
             let s = t / charge
-            return FlightDirector.cruiseSpeed + (low - FlightDirector.cruiseSpeed) * smooth(s)
+            return startSpeed + (low - startSpeed) * smooth(s)
         }
         if t < charge + accel {
             let s = (t - charge) / accel

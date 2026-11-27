@@ -67,12 +67,9 @@ enum StarField {
         func color(kelvin: Double) -> SIMD3<Float> {
             let key = Int(kelvin / 50)
             if let cached = cache[key] { return cached }
-            let base = Blackbody.linearSRGB(kelvin: Double(key) * 50)
-            // Real star colors are subtle; nudge saturation so they read on screen.
-            let luma = simd_dot(base, SIMD3(0.2126, 0.7152, 0.0722))
-            let boosted = simd_clamp(simd_mix(SIMD3(repeating: luma), base, SIMD3(repeating: 1.35)), .zero, SIMD3(repeating: 1))
-            cache[key] = boosted
-            return boosted
+            let color = StarColor.forKelvin(Double(key) * 50)
+            cache[key] = color
+            return color
         }
     }
 }

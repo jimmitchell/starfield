@@ -1,0 +1,3690 @@
+[
+{
+"index": 0,
+"name": "Sol",
+"constellation": "",
+"magnitude": -26.7,
+"spectrum": "G2V",
+"destination": false
+},
+{
+"index": 627,
+"name": "Alpheratz",
+"constellation": "And",
+"magnitude": 2.07,
+"spectrum": "B9p",
+"destination": true
+},
+{
+"index": 691,
+"name": "Caph",
+"constellation": "Cas",
+"magnitude": 2.28,
+"spectrum": "F2III-IV",
+"destination": true
+},
+{
+"index": 989,
+"name": "Algenib",
+"constellation": "Peg",
+"magnitude": 2.83,
+"spectrum": "B2IV",
+"destination": true
+},
+{
+"index": 1366,
+"name": "Groombridge 34",
+"constellation": "And",
+"magnitude": 8.09,
+"spectrum": "M1V",
+"destination": false
+},
+{
+"index": 1432,
+"name": "Citadelle",
+"constellation": "Psc",
+"magnitude": 8.36,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 1920,
+"name": "Ankaa",
+"constellation": "Phe",
+"magnitude": 2.4,
+"spectrum": "K0III...",
+"destination": true
+},
+{
+"index": 2071,
+"name": "Felixvarela",
+"constellation": "Cet",
+"magnitude": 9.62,
+"spectrum": "K5V",
+"destination": false
+},
+{
+"index": 2682,
+"name": "Fulu",
+"constellation": "Cas",
+"magnitude": 3.69,
+"spectrum": "B2IV",
+"destination": true
+},
+{
+"index": 2920,
+"name": "Schedar",
+"constellation": "Cas",
+"magnitude": 2.24,
+"spectrum": "K0II-IIIvar",
+"destination": true
+},
+{
+"index": 3140,
+"name": "Diphda",
+"constellation": "Cet",
+"magnitude": 2.04,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 3197,
+"name": "Cocibolca",
+"constellation": "Scl",
+"magnitude": 7.78,
+"spectrum": "G5V",
+"destination": false
+},
+{
+"index": 3462,
+"name": "96 G. Psc",
+"constellation": "Psc",
+"magnitude": 5.74,
+"spectrum": "K2V",
+"destination": false
+},
+{
+"index": 3512,
+"name": "Achird",
+"constellation": "Cas",
+"magnitude": 3.46,
+"spectrum": "G0V SB",
+"destination": true
+},
+{
+"index": 3518,
+"name": "Van Maanen's Star",
+"constellation": "Psc",
+"magnitude": 12.37,
+"spectrum": "DG",
+"destination": false
+},
+{
+"index": 4065,
+"name": "Castula",
+"constellation": "Cas",
+"magnitude": 4.62,
+"spectrum": "G8III-IV",
+"destination": false
+},
+{
+"index": 4070,
+"name": "Cih",
+"constellation": "Cas",
+"magnitude": 2.15,
+"spectrum": "B0IV:evar",
+"destination": true
+},
+{
+"index": 4644,
+"name": "Nenque",
+"constellation": "Phe",
+"magnitude": 7.72,
+"spectrum": "G3IV",
+"destination": false
+},
+{
+"index": 4919,
+"name": "Wurren",
+"constellation": "Phe",
+"magnitude": 3.94,
+"spectrum": "B6V + B0V",
+"destination": true
+},
+{
+"index": 5012,
+"name": "Mirach",
+"constellation": "And",
+"magnitude": 2.07,
+"spectrum": "M0IIIvar",
+"destination": true
+},
+{
+"index": 5093,
+"name": "Emiw",
+"constellation": "Tuc",
+"magnitude": 8.06,
+"spectrum": "K0IV/V",
+"destination": false
+},
+{
+"index": 5286,
+"name": "Revati",
+"constellation": "Psc",
+"magnitude": 5.21,
+"spectrum": "A7IV",
+"destination": false
+},
+{
+"index": 5292,
+"name": "Revati B",
+"constellation": "Psc",
+"magnitude": 6.44,
+"spectrum": "F7V",
+"destination": false
+},
+{
+"index": 5908,
+"name": "Adhil",
+"constellation": "And",
+"magnitude": 4.87,
+"spectrum": "K0III-IV",
+"destination": false
+},
+{
+"index": 6119,
+"name": "Bélénos",
+"constellation": "Psc",
+"magnitude": 7.12,
+"spectrum": "F8",
+"destination": false
+},
+{
+"index": 6161,
+"name": "Ruchbah",
+"constellation": "Cas",
+"magnitude": 2.66,
+"spectrum": "A5Vv SB",
+"destination": true
+},
+{
+"index": 6533,
+"name": "Alpherg",
+"constellation": "Psc",
+"magnitude": 3.62,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 6923,
+"name": "Titawin",
+"constellation": "And",
+"magnitude": 4.1,
+"spectrum": "F8V",
+"destination": false
+},
+{
+"index": 6990,
+"name": "Achernar",
+"constellation": "Eri",
+"magnitude": 0.45,
+"spectrum": "B3Vp",
+"destination": true
+},
+{
+"index": 7008,
+"name": "Nembus",
+"constellation": "And",
+"magnitude": 3.59,
+"spectrum": "K3III",
+"destination": true
+},
+{
+"index": 7139,
+"name": "p Eridani",
+"constellation": "Eri",
+"magnitude": 5.76,
+"spectrum": "K0V",
+"destination": false
+},
+{
+"index": 7549,
+"name": "Torcular",
+"constellation": "Psc",
+"magnitude": 4.26,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 7954,
+"name": "Baten Kaitos",
+"constellation": "Cet",
+"magnitude": 3.74,
+"spectrum": "K2III",
+"destination": true
+},
+{
+"index": 8091,
+"name": "Mothallah",
+"constellation": "Tri",
+"magnitude": 3.42,
+"spectrum": "F6IV",
+"destination": true
+},
+{
+"index": 8125,
+"name": "Mesarthim",
+"constellation": "Ari",
+"magnitude": 3.88,
+"spectrum": "A1p Si",
+"destination": true
+},
+{
+"index": 8176,
+"name": "Segin",
+"constellation": "Cas",
+"magnitude": 3.35,
+"spectrum": "B2pvar",
+"destination": true
+},
+{
+"index": 8191,
+"name": "Sheratan",
+"constellation": "Ari",
+"magnitude": 2.64,
+"spectrum": "A5V...",
+"destination": true
+},
+{
+"index": 8732,
+"name": "Alrescha",
+"constellation": "Psc",
+"magnitude": 3.82,
+"spectrum": "A2",
+"destination": true
+},
+{
+"index": 8876,
+"name": "Almach",
+"constellation": "And",
+"magnitude": 2.1,
+"spectrum": "B8V",
+"destination": true
+},
+{
+"index": 9103,
+"name": "Hamal",
+"constellation": "Ari",
+"magnitude": 2.01,
+"spectrum": "K2III",
+"destination": true
+},
+{
+"index": 9945,
+"name": "Mira",
+"constellation": "Cet",
+"magnitude": 6.47,
+"spectrum": "M5e-M9e",
+"destination": false
+},
+{
+"index": 10818,
+"name": "Polaris",
+"constellation": "UMi",
+"magnitude": 1.97,
+"spectrum": "F7:Ib-IIv SB",
+"destination": true
+},
+{
+"index": 11138,
+"name": "268 G. Cet",
+"constellation": "Cet",
+"magnitude": 5.79,
+"spectrum": "K3V",
+"destination": false
+},
+{
+"index": 11212,
+"name": "Buna",
+"constellation": "And",
+"magnitude": 7.28,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 11674,
+"name": "Kaffaljidhma",
+"constellation": "Cet",
+"magnitude": 3.47,
+"spectrum": "A3V",
+"destination": true
+},
+{
+"index": 11909,
+"name": "Koeia",
+"constellation": "Eri",
+"magnitude": 10.25,
+"spectrum": "M0",
+"destination": false
+},
+{
+"index": 12002,
+"name": "Lilii Borea",
+"constellation": "Ari",
+"magnitude": 4.52,
+"spectrum": "K1III",
+"destination": false
+},
+{
+"index": 12123,
+"name": "Nushagak",
+"constellation": "Cas",
+"magnitude": 8.17,
+"spectrum": "G5",
+"destination": false
+},
+{
+"index": 12137,
+"name": "Bharani",
+"constellation": "Ari",
+"magnitude": 3.61,
+"spectrum": "B8Vn",
+"destination": true
+},
+{
+"index": 12190,
+"name": "Miram",
+"constellation": "Per",
+"magnitude": 3.77,
+"spectrum": "K3Ib comp SB",
+"destination": true
+},
+{
+"index": 12209,
+"name": "Angetenar",
+"constellation": "Eri",
+"magnitude": 4.76,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 12590,
+"name": "Azha",
+"constellation": "Eri",
+"magnitude": 3.89,
+"spectrum": "K1III-IV",
+"destination": true
+},
+{
+"index": 12726,
+"name": "Acamar",
+"constellation": "Eri",
+"magnitude": 2.88,
+"spectrum": "A4III+...",
+"destination": true
+},
+{
+"index": 12865,
+"name": "Ayeyarwady",
+"constellation": "Eri",
+"magnitude": 7.81,
+"spectrum": "G8/K0IV",
+"destination": false
+},
+{
+"index": 12993,
+"name": "Menkar",
+"constellation": "Cet",
+"magnitude": 2.54,
+"spectrum": "M2III",
+"destination": true
+},
+{
+"index": 13409,
+"name": "Algol",
+"constellation": "Per",
+"magnitude": 2.09,
+"spectrum": "B8V",
+"destination": true
+},
+{
+"index": 13498,
+"name": "Misam",
+"constellation": "Per",
+"magnitude": 3.79,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 13660,
+"name": "Botein",
+"constellation": "Ari",
+"magnitude": 4.35,
+"spectrum": "K2IIIvar",
+"destination": false
+},
+{
+"index": 13699,
+"name": "Dalim",
+"constellation": "For",
+"magnitude": 3.8,
+"spectrum": "F8V",
+"destination": true
+},
+{
+"index": 13995,
+"name": "Zibal",
+"constellation": "Eri",
+"magnitude": 4.8,
+"spectrum": "A5m",
+"destination": false
+},
+{
+"index": 14293,
+"name": "82 G. Eri",
+"constellation": "Eri",
+"magnitude": 4.26,
+"spectrum": "G8V",
+"destination": false
+},
+{
+"index": 14359,
+"name": "Intan",
+"constellation": "For",
+"magnitude": 9.92,
+"spectrum": "K3/K4IV",
+"destination": false
+},
+{
+"index": 14624,
+"name": "Mirfak",
+"constellation": "Per",
+"magnitude": 1.79,
+"spectrum": "F5Ib",
+"destination": true
+},
+{
+"index": 15247,
+"name": "Ran",
+"constellation": "Eri",
+"magnitude": 3.72,
+"spectrum": "K2V",
+"destination": true
+},
+{
+"index": 15767,
+"name": "Tupi",
+"constellation": "Ret",
+"magnitude": 7.12,
+"spectrum": "F8/G0V",
+"destination": false
+},
+{
+"index": 16025,
+"name": "Rana",
+"constellation": "Eri",
+"magnitude": 3.52,
+"spectrum": "K0IV",
+"destination": true
+},
+{
+"index": 16091,
+"name": "Atik",
+"constellation": "Per",
+"magnitude": 3.84,
+"spectrum": "B1III",
+"destination": true
+},
+{
+"index": 16131,
+"name": "Celaeno",
+"constellation": "Tau",
+"magnitude": 5.45,
+"spectrum": "B7IV",
+"destination": false
+},
+{
+"index": 16141,
+"name": "Electra",
+"constellation": "Tau",
+"magnitude": 3.72,
+"spectrum": "B6III",
+"destination": true
+},
+{
+"index": 16170,
+"name": "Taygeta",
+"constellation": "Tau",
+"magnitude": 4.3,
+"spectrum": "B6V",
+"destination": false
+},
+{
+"index": 16210,
+"name": "Maia",
+"constellation": "Tau",
+"magnitude": 3.87,
+"spectrum": "B8III",
+"destination": true
+},
+{
+"index": 16215,
+"name": "Asterope",
+"constellation": "Tau",
+"magnitude": 5.76,
+"spectrum": "B8V",
+"destination": false
+},
+{
+"index": 16244,
+"name": "Merope",
+"constellation": "Tau",
+"magnitude": 4.14,
+"spectrum": "B6IV",
+"destination": false
+},
+{
+"index": 16334,
+"name": "Alcyone",
+"constellation": "Tau",
+"magnitude": 2.85,
+"spectrum": "B7III",
+"destination": true
+},
+{
+"index": 16472,
+"name": "Atlas",
+"constellation": "Tau",
+"magnitude": 3.62,
+"spectrum": "B8III",
+"destination": true
+},
+{
+"index": 16476,
+"name": "Pleione",
+"constellation": "Tau",
+"magnitude": 5.05,
+"spectrum": "B7p",
+"destination": false
+},
+{
+"index": 17120,
+"name": "Zaurak",
+"constellation": "Eri",
+"magnitude": 2.97,
+"spectrum": "M1IIIb Ca-1",
+"destination": true
+},
+{
+"index": 17182,
+"name": "Menkib",
+"constellation": "Per",
+"magnitude": 3.98,
+"spectrum": "O7.5Iab:",
+"destination": true
+},
+{
+"index": 18089,
+"name": "Beid",
+"constellation": "Eri",
+"magnitude": 4.04,
+"spectrum": "F2II-III",
+"destination": false
+},
+{
+"index": 18328,
+"name": "Keid",
+"constellation": "Eri",
+"magnitude": 4.43,
+"spectrum": "K1V",
+"destination": false
+},
+{
+"index": 18655,
+"name": "Prima Hyadum",
+"constellation": "Tau",
+"magnitude": 3.65,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 18891,
+"name": "Secunda Hyadum",
+"constellation": "Tau",
+"magnitude": 3.77,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 18960,
+"name": "Beemim",
+"constellation": "Eri",
+"magnitude": 3.97,
+"spectrum": "K4III",
+"destination": true
+},
+{
+"index": 19292,
+"name": "Ain",
+"constellation": "Tau",
+"magnitude": 3.53,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 19297,
+"name": "Chamukuy",
+"constellation": "Tau",
+"magnitude": 3.4,
+"spectrum": "A7III",
+"destination": true
+},
+{
+"index": 19498,
+"name": "Hoggar",
+"constellation": "Tau",
+"magnitude": 8.38,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 19768,
+"name": "Theemin",
+"constellation": "Eri",
+"magnitude": 3.81,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 19796,
+"name": "Aldebaran",
+"constellation": "Tau",
+"magnitude": 0.87,
+"spectrum": "K5III",
+"destination": true
+},
+{
+"index": 19961,
+"name": "Sceptrum",
+"constellation": "Eri",
+"magnitude": 3.86,
+"spectrum": "K1III",
+"destination": true
+},
+{
+"index": 20757,
+"name": "Tabit",
+"constellation": "Ori",
+"magnitude": 3.19,
+"spectrum": "F6V",
+"destination": true
+},
+{
+"index": 20796,
+"name": "Mouhoun",
+"constellation": "Eri",
+"magnitude": 7.91,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 21273,
+"name": "Hassaleh",
+"constellation": "Aur",
+"magnitude": 2.69,
+"spectrum": "K3IIvar",
+"destination": true
+},
+{
+"index": 21645,
+"name": "Almaaz",
+"constellation": "Aur",
+"magnitude": 3.03,
+"spectrum": "F0Ia",
+"destination": true
+},
+{
+"index": 21681,
+"name": "Saclateni",
+"constellation": "Aur",
+"magnitude": 3.69,
+"spectrum": "K4II comp",
+"destination": true
+},
+{
+"index": 21974,
+"name": "Haedus",
+"constellation": "Aur",
+"magnitude": 3.18,
+"spectrum": "B3V",
+"destination": true
+},
+{
+"index": 22075,
+"name": "Cursa",
+"constellation": "Eri",
+"magnitude": 2.78,
+"spectrum": "A3IIIvar",
+"destination": true
+},
+{
+"index": 22193,
+"name": "Mago",
+"constellation": "Cam",
+"magnitude": 6.43,
+"spectrum": "K1III",
+"destination": false
+},
+{
+"index": 22352,
+"name": "Kapteyn's Star",
+"constellation": "Pic",
+"magnitude": 8.86,
+"spectrum": "M0V",
+"destination": false
+},
+{
+"index": 22577,
+"name": "Rigel",
+"constellation": "Ori",
+"magnitude": 0.18,
+"spectrum": "B8Ia",
+"destination": true
+},
+{
+"index": 22737,
+"name": "Capella",
+"constellation": "Aur",
+"magnitude": 0.08,
+"spectrum": "M1: comp",
+"destination": true
+},
+{
+"index": 23405,
+"name": "Bellatrix",
+"constellation": "Ori",
+"magnitude": 1.64,
+"spectrum": "B2III",
+"destination": true
+},
+{
+"index": 23489,
+"name": "Elnath",
+"constellation": "Tau",
+"magnitude": 1.65,
+"spectrum": "B7III",
+"destination": true
+},
+{
+"index": 23651,
+"name": "Nihal",
+"constellation": "Lep",
+"magnitude": 2.81,
+"spectrum": "G5II",
+"destination": true
+},
+{
+"index": 23946,
+"name": "Mintaka",
+"constellation": "Ori",
+"magnitude": 2.25,
+"spectrum": "O9.5II",
+"destination": true
+},
+{
+"index": 23996,
+"name": "Arneb",
+"constellation": "Lep",
+"magnitude": 2.58,
+"spectrum": "F0Ib",
+"destination": true
+},
+{
+"index": 24201,
+"name": "Meissa",
+"constellation": "Ori",
+"magnitude": 3.39,
+"spectrum": "O...",
+"destination": true
+},
+{
+"index": 24227,
+"name": "Hatysa",
+"constellation": "Ori",
+"magnitude": 2.75,
+"spectrum": "O9III",
+"destination": true
+},
+{
+"index": 24289,
+"name": "Alnilam",
+"constellation": "Ori",
+"magnitude": 1.69,
+"spectrum": "B0Ia",
+"destination": true
+},
+{
+"index": 24352,
+"name": "Bubup",
+"constellation": "Men",
+"magnitude": 6.69,
+"spectrum": "WN...",
+"destination": false
+},
+{
+"index": 24417,
+"name": "Tianguan",
+"constellation": "Tau",
+"magnitude": 2.97,
+"spectrum": "B4IIIp",
+"destination": true
+},
+{
+"index": 24590,
+"name": "Phact",
+"constellation": "Col",
+"magnitude": 2.65,
+"spectrum": "B7IV",
+"destination": true
+},
+{
+"index": 24673,
+"name": "Alnitak",
+"constellation": "Ori",
+"magnitude": 1.74,
+"spectrum": "O9.5Ib SB",
+"destination": true
+},
+{
+"index": 25263,
+"name": "Saiph",
+"constellation": "Ori",
+"magnitude": 2.07,
+"spectrum": "B0.5Iavar",
+"destination": true
+},
+{
+"index": 25495,
+"name": "Wazn",
+"constellation": "Col",
+"magnitude": 3.12,
+"spectrum": "K1.5III",
+"destination": true
+},
+{
+"index": 25822,
+"name": "Betelgeuse",
+"constellation": "Ori",
+"magnitude": 0.45,
+"spectrum": "M2Ib",
+"destination": true
+},
+{
+"index": 26159,
+"name": "Menkalinan",
+"constellation": "Aur",
+"magnitude": 1.9,
+"spectrum": "A2V",
+"destination": true
+},
+{
+"index": 26177,
+"name": "Mahasim",
+"constellation": "Aur",
+"magnitude": 2.65,
+"spectrum": "A0p Si",
+"destination": true
+},
+{
+"index": 26776,
+"name": "Elkurud",
+"constellation": "Col",
+"magnitude": 5.0,
+"spectrum": "B8:IV",
+"destination": false
+},
+{
+"index": 27249,
+"name": "Amadioha",
+"constellation": "CMa",
+"magnitude": 8.98,
+"spectrum": "G8/K0IV/V",
+"destination": false
+},
+{
+"index": 27345,
+"name": "Propus",
+"constellation": "Gem",
+"magnitude": 3.31,
+"spectrum": "M3III",
+"destination": true
+},
+{
+"index": 27752,
+"name": "Red Rectangle",
+"constellation": "Mon",
+"magnitude": 8.85,
+"spectrum": "B8",
+"destination": false
+},
+{
+"index": 27785,
+"name": "Furud",
+"constellation": "CMa",
+"magnitude": 3.02,
+"spectrum": "B2.5V",
+"destination": true
+},
+{
+"index": 27970,
+"name": "Mirzam",
+"constellation": "CMa",
+"magnitude": 1.98,
+"spectrum": "B1II/III",
+"destination": true
+},
+{
+"index": 27988,
+"name": "Tejat",
+"constellation": "Gem",
+"magnitude": 2.87,
+"spectrum": "M3IIIvar",
+"destination": true
+},
+{
+"index": 28075,
+"name": "Canopus",
+"constellation": "Car",
+"magnitude": -0.62,
+"spectrum": "F0Ib",
+"destination": true
+},
+{
+"index": 28446,
+"name": "Lucilinburhuc",
+"constellation": "Aur",
+"magnitude": 7.89,
+"spectrum": "G5",
+"destination": false
+},
+{
+"index": 28488,
+"name": "Lusitânia",
+"constellation": "Mon",
+"magnitude": 8.1,
+"spectrum": "K5",
+"destination": false
+},
+{
+"index": 28500,
+"name": "Ross 614",
+"constellation": "Mon",
+"magnitude": 11.12,
+"spectrum": "M4.5Ve",
+"destination": false
+},
+{
+"index": 29181,
+"name": "Alhena",
+"constellation": "Gem",
+"magnitude": 1.93,
+"spectrum": "A0IV",
+"destination": true
+},
+{
+"index": 29371,
+"name": "Nosaxa",
+"constellation": "Pup",
+"magnitude": 8.05,
+"spectrum": "G5IV/V",
+"destination": false
+},
+{
+"index": 29691,
+"name": "Mebsuta",
+"constellation": "Gem",
+"magnitude": 3.06,
+"spectrum": "A3mA6-A9",
+"destination": true
+},
+{
+"index": 29786,
+"name": "Sirius",
+"constellation": "CMa",
+"magnitude": -1.44,
+"spectrum": "A0m...",
+"destination": true
+},
+{
+"index": 29797,
+"name": "Alzirr",
+"constellation": "Gem",
+"magnitude": 3.35,
+"spectrum": "F5IV",
+"destination": true
+},
+{
+"index": 30300,
+"name": "Nervia",
+"constellation": "Aur",
+"magnitude": 8.1,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 30862,
+"name": "Adhara",
+"constellation": "CMa",
+"magnitude": 1.5,
+"spectrum": "B2II",
+"destination": true
+},
+{
+"index": 30991,
+"name": "Citalá",
+"constellation": "Mon",
+"magnitude": 6.29,
+"spectrum": "G0III-IV",
+"destination": false
+},
+{
+"index": 31117,
+"name": "Nganurganity",
+"constellation": "CMa",
+"magnitude": 3.49,
+"spectrum": "K4III",
+"destination": true
+},
+{
+"index": 31285,
+"name": "Muliphein",
+"constellation": "CMa",
+"magnitude": 4.11,
+"spectrum": "B8II",
+"destination": false
+},
+{
+"index": 31323,
+"name": "Mekbuda",
+"constellation": "Gem",
+"magnitude": 4.01,
+"spectrum": "G3Ibv SB",
+"destination": false
+},
+{
+"index": 31626,
+"name": "Wezen",
+"constellation": "CMa",
+"magnitude": 1.83,
+"spectrum": "F8Ia",
+"destination": true
+},
+{
+"index": 32584,
+"name": "Wasat",
+"constellation": "Gem",
+"magnitude": 3.5,
+"spectrum": "F0IV...",
+"destination": true
+},
+{
+"index": 32896,
+"name": "Aludra",
+"constellation": "CMa",
+"magnitude": 2.45,
+"spectrum": "B5Ia",
+"destination": true
+},
+{
+"index": 33138,
+"name": "Gomeisa",
+"constellation": "CMi",
+"magnitude": 2.89,
+"spectrum": "B8Vvar",
+"destination": true
+},
+{
+"index": 33153,
+"name": "Luyten's Star",
+"constellation": "CMi",
+"magnitude": 9.84,
+"spectrum": "M5",
+"destination": false
+},
+{
+"index": 33720,
+"name": "Castor",
+"constellation": "Gem",
+"magnitude": 1.58,
+"spectrum": "A2Vm",
+"destination": true
+},
+{
+"index": 34099,
+"name": "Jishui",
+"constellation": "Gem",
+"magnitude": 4.89,
+"spectrum": "F3III",
+"destination": false
+},
+{
+"index": 34111,
+"name": "Procyon",
+"constellation": "CMi",
+"magnitude": 0.4,
+"spectrum": "F5IV-V",
+"destination": true
+},
+{
+"index": 34115,
+"name": "Ceibo",
+"constellation": "Cha",
+"magnitude": 9.37,
+"spectrum": "K4V",
+"destination": false
+},
+{
+"index": 34585,
+"name": "Pollux",
+"constellation": "Gem",
+"magnitude": 1.16,
+"spectrum": "K0IIIvar",
+"destination": true
+},
+{
+"index": 34771,
+"name": "Tapecue",
+"constellation": "Car",
+"magnitude": 8.1,
+"spectrum": "G6IV/V",
+"destination": false
+},
+{
+"index": 34889,
+"name": "Azmidi",
+"constellation": "Pup",
+"magnitude": 3.34,
+"spectrum": "G6Ia",
+"destination": true
+},
+{
+"index": 36005,
+"name": "Naos",
+"constellation": "Pup",
+"magnitude": 2.21,
+"spectrum": "O5IAf",
+"destination": true
+},
+{
+"index": 36298,
+"name": "Tureis",
+"constellation": "Pup",
+"magnitude": 2.83,
+"spectrum": "F2mF5IIp",
+"destination": true
+},
+{
+"index": 36665,
+"name": "Tegmine",
+"constellation": "Cnc",
+"magnitude": 4.67,
+"spectrum": "G0V",
+"destination": false
+},
+{
+"index": 36985,
+"name": "Tarf",
+"constellation": "Cnc",
+"magnitude": 3.53,
+"spectrum": "K4III",
+"destination": true
+},
+{
+"index": 37141,
+"name": "Násti",
+"constellation": "UMa",
+"magnitude": 8.2,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 37322,
+"name": "Piautos",
+"constellation": "Cnc",
+"magnitude": 5.92,
+"spectrum": "B9.5V",
+"destination": false
+},
+{
+"index": 37465,
+"name": "Avior",
+"constellation": "Car",
+"magnitude": 1.86,
+"spectrum": "K3III+B2V",
+"destination": true
+},
+{
+"index": 37501,
+"name": "Alsciaukat",
+"constellation": "Lyn",
+"magnitude": 4.25,
+"spectrum": "K5III",
+"destination": false
+},
+{
+"index": 38067,
+"name": "Muscida",
+"constellation": "UMa",
+"magnitude": 3.35,
+"spectrum": "G4II-III",
+"destination": true
+},
+{
+"index": 38707,
+"name": "Minchir",
+"constellation": "Hya",
+"magnitude": 4.45,
+"spectrum": "K2III",
+"destination": false
+},
+{
+"index": 38748,
+"name": "Gakyid",
+"constellation": "Cnc",
+"magnitude": 8.23,
+"spectrum": "G5",
+"destination": false
+},
+{
+"index": 38848,
+"name": "Meleph",
+"constellation": "Cnc",
+"magnitude": 6.29,
+"spectrum": "Am",
+"destination": false
+},
+{
+"index": 39075,
+"name": "Asellus Borealis",
+"constellation": "Cnc",
+"magnitude": 4.66,
+"spectrum": "A1IV",
+"destination": false
+},
+{
+"index": 39170,
+"name": "Asellus Australis",
+"constellation": "Cnc",
+"magnitude": 3.94,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 39172,
+"name": "Alsephina",
+"constellation": "Vel",
+"magnitude": 1.93,
+"spectrum": "A1V",
+"destination": true
+},
+{
+"index": 39349,
+"name": "Ashlesha",
+"constellation": "Hya",
+"magnitude": 3.38,
+"spectrum": "G0III-IV",
+"destination": true
+},
+{
+"index": 39777,
+"name": "Copernicus",
+"constellation": "Cnc",
+"magnitude": 5.96,
+"spectrum": "G8V",
+"destination": false
+},
+{
+"index": 39854,
+"name": "Stribor",
+"constellation": "Lyn",
+"magnitude": 8.03,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 40208,
+"name": "Acubens",
+"constellation": "Cnc",
+"magnitude": 4.26,
+"spectrum": "A5m",
+"destination": false
+},
+{
+"index": 40263,
+"name": "Talitha",
+"constellation": "UMa",
+"magnitude": 3.12,
+"spectrum": "A7IV",
+"destination": true
+},
+{
+"index": 40391,
+"name": "Ross 687",
+"constellation": "Hya",
+"magnitude": 12.37,
+"spectrum": "M4",
+"destination": false
+},
+{
+"index": 40585,
+"name": "Alkaphrah",
+"constellation": "UMa",
+"magnitude": 3.57,
+"spectrum": "A1Vn",
+"destination": true
+},
+{
+"index": 40904,
+"name": "Suhail",
+"constellation": "Vel",
+"magnitude": 2.23,
+"spectrum": "K4Ib-II",
+"destination": true
+},
+{
+"index": 41025,
+"name": "Nahn",
+"constellation": "Cnc",
+"magnitude": 5.16,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 41287,
+"name": "Miaplacidus",
+"constellation": "Car",
+"magnitude": 1.67,
+"spectrum": "A2IV",
+"destination": true
+},
+{
+"index": 41572,
+"name": "Aspidiske",
+"constellation": "Car",
+"magnitude": 2.21,
+"spectrum": "A8Ib",
+"destination": true
+},
+{
+"index": 41917,
+"name": "Markeb",
+"constellation": "Vel",
+"magnitude": 2.47,
+"spectrum": "B2IV",
+"destination": true
+},
+{
+"index": 42328,
+"name": "Alphard",
+"constellation": "Hya",
+"magnitude": 1.99,
+"spectrum": "K3III",
+"destination": true
+},
+{
+"index": 42401,
+"name": "Intercrus",
+"constellation": "UMa",
+"magnitude": 5.4,
+"spectrum": "K0III-IV",
+"destination": false
+},
+{
+"index": 42654,
+"name": "Alterf",
+"constellation": "Leo",
+"magnitude": 4.32,
+"spectrum": "K5IIIvar",
+"destination": false
+},
+{
+"index": 42966,
+"name": "Illyrian",
+"constellation": "LMi",
+"magnitude": 7.62,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 43075,
+"name": "Kalausi",
+"constellation": "Vel",
+"magnitude": 8.23,
+"spectrum": "K0V",
+"destination": false
+},
+{
+"index": 43288,
+"name": "Ukdah",
+"constellation": "Hya",
+"magnitude": 3.9,
+"spectrum": "K3IIIvar",
+"destination": true
+},
+{
+"index": 43359,
+"name": "Subra",
+"constellation": "Leo",
+"magnitude": 3.52,
+"spectrum": "A5V+...",
+"destination": true
+},
+{
+"index": 43602,
+"name": "Añañuca",
+"constellation": "Vel",
+"magnitude": 10.22,
+"spectrum": "M1:",
+"destination": false
+},
+{
+"index": 43719,
+"name": "Ras Elased Australis",
+"constellation": "Leo",
+"magnitude": 2.97,
+"spectrum": "G0II",
+"destination": true
+},
+{
+"index": 44022,
+"name": "Natasha",
+"constellation": "Vel",
+"magnitude": 8.54,
+"spectrum": "K1V",
+"destination": false
+},
+{
+"index": 44132,
+"name": "Zhang",
+"constellation": "Hya",
+"magnitude": 4.11,
+"spectrum": "G6/G8III",
+"destination": false
+},
+{
+"index": 44219,
+"name": "Rasalas",
+"constellation": "Leo",
+"magnitude": 3.88,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 44365,
+"name": "Felis",
+"constellation": "Hya",
+"magnitude": 4.94,
+"spectrum": "K5III",
+"destination": false
+},
+{
+"index": 44449,
+"name": "Bibhā",
+"constellation": "Sex",
+"magnitude": 8.73,
+"spectrum": "F8",
+"destination": false
+},
+{
+"index": 45324,
+"name": "Regulus",
+"constellation": "Leo",
+"magnitude": 1.36,
+"spectrum": "B7V",
+"destination": true
+},
+{
+"index": 45929,
+"name": "Adhafera",
+"constellation": "Leo",
+"magnitude": 3.43,
+"spectrum": "F0III",
+"destination": true
+},
+{
+"index": 45961,
+"name": "Tania Borealis",
+"constellation": "UMa",
+"magnitude": 3.45,
+"spectrum": "A2IV",
+"destination": true
+},
+{
+"index": 46150,
+"name": "Algieba",
+"constellation": "Leo",
+"magnitude": 2.01,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 46348,
+"name": "Tania Australis",
+"constellation": "UMa",
+"magnitude": 3.06,
+"spectrum": "M0III SB",
+"destination": true
+},
+{
+"index": 47915,
+"name": "Macondo",
+"constellation": "Ant",
+"magnitude": 8.3,
+"spectrum": "K3V",
+"destination": false
+},
+{
+"index": 48552,
+"name": "Praecipua",
+"constellation": "LMi",
+"magnitude": 3.79,
+"spectrum": "K0III-IV",
+"destination": true
+},
+{
+"index": 48814,
+"name": "Aiolos",
+"constellation": "Car",
+"magnitude": 7.36,
+"spectrum": "A8III",
+"destination": false
+},
+{
+"index": 48986,
+"name": "Chalawan",
+"constellation": "UMa",
+"magnitude": 5.03,
+"spectrum": "G0V",
+"destination": false
+},
+{
+"index": 49000,
+"name": "Alkes",
+"constellation": "Crt",
+"magnitude": 4.08,
+"spectrum": "K1III",
+"destination": false
+},
+{
+"index": 49159,
+"name": "Merak",
+"constellation": "UMa",
+"magnitude": 2.34,
+"spectrum": "A1V",
+"destination": true
+},
+{
+"index": 49269,
+"name": "Lalande 21185",
+"constellation": "UMa",
+"magnitude": 7.49,
+"spectrum": "M2V",
+"destination": false
+},
+{
+"index": 49293,
+"name": "Dubhe",
+"constellation": "UMa",
+"magnitude": 1.81,
+"spectrum": "F7V comp",
+"destination": true
+},
+{
+"index": 49380,
+"name": "Dingolay",
+"constellation": "Leo",
+"magnitude": 8.21,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 50029,
+"name": "Zosma",
+"constellation": "Leo",
+"magnitude": 2.56,
+"spectrum": "A4V",
+"destination": true
+},
+{
+"index": 50035,
+"name": "Chertan",
+"constellation": "Leo",
+"magnitude": 3.33,
+"spectrum": "A2V",
+"destination": true
+},
+{
+"index": 50300,
+"name": "Hunahpú",
+"constellation": "Crt",
+"magnitude": 8.05,
+"spectrum": "K0III/IV",
+"destination": false
+},
+{
+"index": 50341,
+"name": "Alula Borealis",
+"constellation": "UMa",
+"magnitude": 3.49,
+"spectrum": "K3III SB",
+"destination": true
+},
+{
+"index": 50752,
+"name": "Shama",
+"constellation": "Leo",
+"magnitude": 9.1,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 51241,
+"name": "Giausar",
+"constellation": "Dra",
+"magnitude": 3.82,
+"spectrum": "M0IIIvar",
+"destination": true
+},
+{
+"index": 51508,
+"name": "Formosa",
+"constellation": "Leo",
+"magnitude": 6.45,
+"spectrum": "G9III",
+"destination": false
+},
+{
+"index": 51564,
+"name": "Sagarmatha",
+"constellation": "Leo",
+"magnitude": 8.42,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 52027,
+"name": "Noquisi",
+"constellation": "Leo",
+"magnitude": 10.67,
+"spectrum": "M3",
+"destination": false
+},
+{
+"index": 52206,
+"name": "Uklun",
+"constellation": "Cen",
+"magnitude": 7.47,
+"spectrum": "G6V",
+"destination": false
+},
+{
+"index": 52278,
+"name": "Flegetonte",
+"constellation": "Vir",
+"magnitude": 8.07,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 52305,
+"name": "Taiyangshou",
+"constellation": "UMa",
+"magnitude": 3.69,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 52437,
+"name": "Ross 128",
+"constellation": "Vir",
+"magnitude": 11.12,
+"spectrum": "M4.5V",
+"destination": false
+},
+{
+"index": 52516,
+"name": "Denebola",
+"constellation": "Leo",
+"magnitude": 2.14,
+"spectrum": "A3Vvar",
+"destination": true
+},
+{
+"index": 52623,
+"name": "Zavijava",
+"constellation": "Vir",
+"magnitude": 3.59,
+"spectrum": "F8V",
+"destination": true
+},
+{
+"index": 52680,
+"name": "Aniara",
+"constellation": "UMa",
+"magnitude": 7.86,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 52788,
+"name": "Groombridge 1830",
+"constellation": "UMa",
+"magnitude": 6.42,
+"spectrum": "G8Vp",
+"destination": false
+},
+{
+"index": 52845,
+"name": "Phecda",
+"constellation": "UMa",
+"magnitude": 2.41,
+"spectrum": "A0V SB",
+"destination": true
+},
+{
+"index": 53704,
+"name": "Tonatiuh",
+"constellation": "Cam",
+"magnitude": 5.78,
+"spectrum": "G9III",
+"destination": false
+},
+{
+"index": 53922,
+"name": "Alchiba",
+"constellation": "Crv",
+"magnitude": 4.02,
+"spectrum": "F0IV/V",
+"destination": false
+},
+{
+"index": 54430,
+"name": "Imai",
+"constellation": "Cru",
+"magnitude": 2.79,
+"spectrum": "B2IV",
+"destination": true
+},
+{
+"index": 54456,
+"name": "Megrez",
+"constellation": "UMa",
+"magnitude": 3.32,
+"spectrum": "A3Vvar",
+"destination": true
+},
+{
+"index": 54482,
+"name": "Gienah",
+"constellation": "Crv",
+"magnitude": 2.58,
+"spectrum": "B8III",
+"destination": true
+},
+{
+"index": 54781,
+"name": "Zaniah",
+"constellation": "Vir",
+"magnitude": 3.89,
+"spectrum": "A2IV",
+"destination": true
+},
+{
+"index": 54901,
+"name": "Ginan",
+"constellation": "Cru",
+"magnitude": 3.59,
+"spectrum": "K3/K4III",
+"destination": true
+},
+{
+"index": 55245,
+"name": "Tupã",
+"constellation": "Cru",
+"magnitude": 6.99,
+"spectrum": "F8/G0V",
+"destination": false
+},
+{
+"index": 55312,
+"name": "Acrux",
+"constellation": "Cru",
+"magnitude": 0.77,
+"spectrum": "B0.5IV",
+"destination": true
+},
+{
+"index": 55540,
+"name": "Algorab",
+"constellation": "Crv",
+"magnitude": 2.94,
+"spectrum": "B9.5V",
+"destination": true
+},
+{
+"index": 55646,
+"name": "Gacrux",
+"constellation": "Cru",
+"magnitude": 1.59,
+"spectrum": "M4III",
+"destination": true
+},
+{
+"index": 55731,
+"name": "Funi",
+"constellation": "Dra",
+"magnitude": 8.75,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 55863,
+"name": "Chara",
+"constellation": "CVn",
+"magnitude": 4.24,
+"spectrum": "G0V",
+"destination": false
+},
+{
+"index": 55905,
+"name": "Kraz",
+"constellation": "Crv",
+"magnitude": 2.65,
+"spectrum": "G5II",
+"destination": true
+},
+{
+"index": 56440,
+"name": "Porrima",
+"constellation": "Vir",
+"magnitude": 2.74,
+"spectrum": "F0V+...",
+"destination": true
+},
+{
+"index": 56702,
+"name": "La Superba",
+"constellation": "CVn",
+"magnitude": 5.42,
+"spectrum": "C7Iab",
+"destination": false
+},
+{
+"index": 56876,
+"name": "Tianyi",
+"constellation": "Dra",
+"magnitude": 5.43,
+"spectrum": "K5III",
+"destination": false
+},
+{
+"index": 56887,
+"name": "Mimosa",
+"constellation": "Cru",
+"magnitude": 1.25,
+"spectrum": "B0.5III",
+"destination": true
+},
+{
+"index": 56902,
+"name": "Gar",
+"constellation": "Vir",
+"magnitude": 11.39,
+"spectrum": "M4",
+"destination": false
+},
+{
+"index": 57365,
+"name": "Alioth",
+"constellation": "UMa",
+"magnitude": 1.76,
+"spectrum": "A0p",
+"destination": true
+},
+{
+"index": 57474,
+"name": "Taiyi",
+"constellation": "Dra",
+"magnitude": 5.23,
+"spectrum": "A5n",
+"destination": false
+},
+{
+"index": 57487,
+"name": "Minelauva",
+"constellation": "Vir",
+"magnitude": 3.39,
+"spectrum": "M3III",
+"destination": true
+},
+{
+"index": 57514,
+"name": "Cor Caroli B",
+"constellation": "CVn",
+"magnitude": 5.61,
+"spectrum": "F0V",
+"destination": false
+},
+{
+"index": 57517,
+"name": "Cor Caroli",
+"constellation": "CVn",
+"magnitude": 2.89,
+"spectrum": "A0spe...",
+"destination": true
+},
+{
+"index": 57948,
+"name": "Vindemiatrix",
+"constellation": "Vir",
+"magnitude": 2.85,
+"spectrum": "G8IIIvar",
+"destination": true
+},
+{
+"index": 58534,
+"name": "Diadem",
+"constellation": "Com",
+"magnitude": 4.32,
+"spectrum": "F5V",
+"destination": false
+},
+{
+"index": 59579,
+"name": "Mizar",
+"constellation": "UMa",
+"magnitude": 2.23,
+"spectrum": "A2V",
+"destination": true
+},
+{
+"index": 59626,
+"name": "Matza",
+"constellation": "Cen",
+"magnitude": 7.01,
+"spectrum": "A2V",
+"destination": false
+},
+{
+"index": 59669,
+"name": "Spica",
+"constellation": "Vir",
+"magnitude": 0.98,
+"spectrum": "B1V",
+"destination": true
+},
+{
+"index": 59671,
+"name": "Alcor",
+"constellation": "UMa",
+"magnitude": 3.99,
+"spectrum": "A5V SB",
+"destination": true
+},
+{
+"index": 60175,
+"name": "Dofida",
+"constellation": "Cen",
+"magnitude": 7.17,
+"spectrum": "G2V",
+"destination": false
+},
+{
+"index": 60306,
+"name": "Liesma",
+"constellation": "UMa",
+"magnitude": 8.05,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 60359,
+"name": "Heze",
+"constellation": "Vir",
+"magnitude": 3.38,
+"spectrum": "A3V",
+"destination": true
+},
+{
+"index": 61304,
+"name": "Alkaid",
+"constellation": "UMa",
+"magnitude": 1.85,
+"spectrum": "B3V SB",
+"destination": true
+},
+{
+"index": 61862,
+"name": "Muphrid",
+"constellation": "Boo",
+"magnitude": 2.68,
+"spectrum": "G0IV",
+"destination": true
+},
+{
+"index": 62555,
+"name": "Hadar",
+"constellation": "Cen",
+"magnitude": 0.61,
+"spectrum": "B1III",
+"destination": true
+},
+{
+"index": 62607,
+"name": "Thuban",
+"constellation": "Dra",
+"magnitude": 3.67,
+"spectrum": "A0III SB",
+"destination": true
+},
+{
+"index": 62761,
+"name": "Menkent",
+"constellation": "Cen",
+"magnitude": 2.06,
+"spectrum": "K0IIIb",
+"destination": true
+},
+{
+"index": 63210,
+"name": "Kang",
+"constellation": "Vir",
+"magnitude": 4.18,
+"spectrum": "K3III",
+"destination": false
+},
+{
+"index": 63436,
+"name": "Arcturus",
+"constellation": "Boo",
+"magnitude": -0.05,
+"spectrum": "K2IIIp",
+"destination": true
+},
+{
+"index": 63462,
+"name": "Syrma",
+"constellation": "Vir",
+"magnitude": 4.07,
+"spectrum": "F7V",
+"destination": false
+},
+{
+"index": 63491,
+"name": "Xuange",
+"constellation": "Boo",
+"magnitude": 4.18,
+"spectrum": "A0sh",
+"destination": false
+},
+{
+"index": 63716,
+"name": "Khambalia",
+"constellation": "Vir",
+"magnitude": 4.52,
+"spectrum": "A1V",
+"destination": false
+},
+{
+"index": 64426,
+"name": "Elgafar",
+"constellation": "Vir",
+"magnitude": 4.81,
+"spectrum": "G2III",
+"destination": false
+},
+{
+"index": 64548,
+"name": "Proxima Centauri",
+"constellation": "Cen",
+"magnitude": 11.01,
+"spectrum": "M5Ve",
+"destination": false
+},
+{
+"index": 64719,
+"name": "Seginus",
+"constellation": "Boo",
+"magnitude": 3.04,
+"spectrum": "A7IIIvar",
+"destination": true
+},
+{
+"index": 65259,
+"name": "Toliman",
+"constellation": "Cen",
+"magnitude": 1.35,
+"spectrum": "K1V",
+"destination": true
+},
+{
+"index": 65262,
+"name": "Rigil Kentaurus",
+"constellation": "Cen",
+"magnitude": -0.01,
+"spectrum": "G2V",
+"destination": true
+},
+{
+"index": 65658,
+"name": "Izar",
+"constellation": "Boo",
+"magnitude": 2.35,
+"spectrum": "A0",
+"destination": true
+},
+{
+"index": 65873,
+"name": "Mönch",
+"constellation": "Vir",
+"magnitude": 8.04,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 66011,
+"name": "Merga",
+"constellation": "Boo",
+"magnitude": 5.76,
+"spectrum": "F7IVw",
+"destination": false
+},
+{
+"index": 66123,
+"name": "Kochab",
+"constellation": "UMi",
+"magnitude": 2.07,
+"spectrum": "K4IIIvar",
+"destination": true
+},
+{
+"index": 66138,
+"name": "Zubenelgenubi",
+"constellation": "Lib",
+"magnitude": 2.75,
+"spectrum": "A3IV",
+"destination": true
+},
+{
+"index": 66351,
+"name": "Arcalís",
+"constellation": "Boo",
+"magnitude": 7.8,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 66627,
+"name": "Baekdu",
+"constellation": "UMi",
+"magnitude": 6.83,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 67008,
+"name": "Nekkar",
+"constellation": "Boo",
+"magnitude": 3.49,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 67152,
+"name": "Brachium",
+"constellation": "Lib",
+"magnitude": 3.25,
+"spectrum": "M3/M4III",
+"destination": true
+},
+{
+"index": 68132,
+"name": "Zubeneschamali",
+"constellation": "Lib",
+"magnitude": 2.61,
+"spectrum": "B8V",
+"destination": true
+},
+{
+"index": 68295,
+"name": "Nikawiy",
+"constellation": "Boo",
+"magnitude": 7.88,
+"spectrum": "G5",
+"destination": false
+},
+{
+"index": 68416,
+"name": "Pherkad",
+"constellation": "UMi",
+"magnitude": 3.0,
+"spectrum": "A3II-III",
+"destination": true
+},
+{
+"index": 68708,
+"name": "Alkalurops",
+"constellation": "Boo",
+"magnitude": 4.31,
+"spectrum": "F0V",
+"destination": false
+},
+{
+"index": 68713,
+"name": "Alkalurops B",
+"constellation": "Boo",
+"magnitude": 6.51,
+"spectrum": "G1V",
+"destination": false
+},
+{
+"index": 68753,
+"name": "Edasich",
+"constellation": "Dra",
+"magnitude": 3.29,
+"spectrum": "K2III",
+"destination": true
+},
+{
+"index": 68972,
+"name": "Nusakan",
+"constellation": "CrB",
+"magnitude": 3.66,
+"spectrum": "F0p",
+"destination": true
+},
+{
+"index": 69488,
+"name": "Alphecca",
+"constellation": "CrB",
+"magnitude": 2.22,
+"spectrum": "A0V",
+"destination": true
+},
+{
+"index": 69549,
+"name": "Zubenelhakrabi",
+"constellation": "Lib",
+"magnitude": 3.91,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 69567,
+"name": "Karaka",
+"constellation": "Aps",
+"magnitude": 8.71,
+"spectrum": "K0/K1V",
+"destination": false
+},
+{
+"index": 70234,
+"name": "Unukalhai",
+"constellation": "Ser",
+"magnitude": 2.63,
+"spectrum": "K2III",
+"destination": true
+},
+{
+"index": 70585,
+"name": "Gudja",
+"constellation": "Ser",
+"magnitude": 4.09,
+"spectrum": "M1III",
+"destination": false
+},
+{
+"index": 71176,
+"name": "Iklil",
+"constellation": "Sco",
+"magnitude": 3.87,
+"spectrum": "B2IV/V",
+"destination": true
+},
+{
+"index": 71324,
+"name": "Fang",
+"constellation": "Sco",
+"magnitude": 2.89,
+"spectrum": "B1V + B2V",
+"destination": true
+},
+{
+"index": 71449,
+"name": "Dschubba",
+"constellation": "Sco",
+"magnitude": 2.29,
+"spectrum": "B0.2IV",
+"destination": true
+},
+{
+"index": 71833,
+"name": "Acrab",
+"constellation": "Sco",
+"magnitude": 2.56,
+"spectrum": "B0.5V",
+"destination": true
+},
+{
+"index": 71834,
+"name": "Acrab B",
+"constellation": "Sco",
+"magnitude": 4.9,
+"spectrum": "B2V",
+"destination": false
+},
+{
+"index": 72040,
+"name": "Marsic",
+"constellation": "Her",
+"magnitude": 5.0,
+"spectrum": "G8III",
+"destination": false
+},
+{
+"index": 72041,
+"name": "Marsic B",
+"constellation": "Her",
+"magnitude": 6.25,
+"spectrum": "K1III",
+"destination": false
+},
+{
+"index": 72206,
+"name": "Kamuy",
+"constellation": "CrB",
+"magnitude": 6.57,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 72350,
+"name": "Jabbah",
+"constellation": "Sco",
+"magnitude": 4.0,
+"spectrum": "B2IV",
+"destination": false
+},
+{
+"index": 72405,
+"name": "Sharjah",
+"constellation": "Sco",
+"magnitude": 11.34,
+"spectrum": "",
+"destination": false
+},
+{
+"index": 72548,
+"name": "Yed Prior",
+"constellation": "Oph",
+"magnitude": 2.73,
+"spectrum": "M1III",
+"destination": true
+},
+{
+"index": 72820,
+"name": "Yed Posterior",
+"constellation": "Oph",
+"magnitude": 3.23,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 73003,
+"name": "Hunor",
+"constellation": "Her",
+"magnitude": 8.72,
+"spectrum": "F8",
+"destination": false
+},
+{
+"index": 73036,
+"name": "Alniyat",
+"constellation": "Sco",
+"magnitude": 2.9,
+"spectrum": "B1III",
+"destination": true
+},
+{
+"index": 73243,
+"name": "Athebyne",
+"constellation": "Dra",
+"magnitude": 2.73,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 73369,
+"name": "Cujam",
+"constellation": "Her",
+"magnitude": 4.57,
+"spectrum": "B9p Cr",
+"destination": false
+},
+{
+"index": 73578,
+"name": "Timir",
+"constellation": "Oph",
+"magnitude": 6.89,
+"spectrum": "K0III/IV",
+"destination": false
+},
+{
+"index": 73646,
+"name": "Antares",
+"constellation": "Sco",
+"magnitude": 1.06,
+"spectrum": "M1Ib + B2.5V",
+"destination": true
+},
+{
+"index": 73692,
+"name": "Kornephoros",
+"constellation": "Her",
+"magnitude": 2.78,
+"spectrum": "G8III",
+"destination": true
+},
+{
+"index": 73700,
+"name": "Wolf 1061",
+"constellation": "Oph",
+"magnitude": 10.1,
+"spectrum": "M4",
+"destination": false
+},
+{
+"index": 73712,
+"name": "Ogma",
+"constellation": "Her",
+"magnitude": 8.15,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 73753,
+"name": "Marfik",
+"constellation": "Oph",
+"magnitude": 3.82,
+"spectrum": "A2V",
+"destination": true
+},
+{
+"index": 73886,
+"name": "Rosalíadecastro",
+"constellation": "Oph",
+"magnitude": 7.89,
+"spectrum": "G0",
+"destination": false
+},
+{
+"index": 74112,
+"name": "Paikauhale",
+"constellation": "Sco",
+"magnitude": 2.82,
+"spectrum": "B0V",
+"destination": true
+},
+{
+"index": 75025,
+"name": "Atria",
+"constellation": "TrA",
+"magnitude": 1.91,
+"spectrum": "K2IIb-IIIa",
+"destination": true
+},
+{
+"index": 75138,
+"name": "Larawag",
+"constellation": "Sco",
+"magnitude": 2.29,
+"spectrum": "K2IIIb",
+"destination": true
+},
+{
+"index": 75247,
+"name": "Xamidimura",
+"constellation": "Sco",
+"magnitude": 3.0,
+"spectrum": "B1.5IV + B",
+"destination": true
+},
+{
+"index": 75275,
+"name": "Pipirima",
+"constellation": "Sco",
+"magnitude": 3.56,
+"spectrum": "B2IV",
+"destination": true
+},
+{
+"index": 75371,
+"name": "Mahsati",
+"constellation": "Oph",
+"magnitude": 8.38,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 76188,
+"name": "Rapeto",
+"constellation": "Sco",
+"magnitude": 7.39,
+"spectrum": "G2IV-V",
+"destination": false
+},
+{
+"index": 76505,
+"name": "Aldhibah",
+"constellation": "Dra",
+"magnitude": 3.17,
+"spectrum": "B6III",
+"destination": true
+},
+{
+"index": 76610,
+"name": "Sabik",
+"constellation": "Oph",
+"magnitude": 2.43,
+"spectrum": "A2.5Va",
+"destination": true
+},
+{
+"index": 76907,
+"name": "Rasalgethi",
+"constellation": "Her",
+"magnitude": 2.78,
+"spectrum": "M5IIvar",
+"destination": true
+},
+{
+"index": 76938,
+"name": "Sarin",
+"constellation": "Her",
+"magnitude": 3.12,
+"spectrum": "A3IVv SB",
+"destination": true
+},
+{
+"index": 76961,
+"name": "Guniibuu",
+"constellation": "Oph",
+"magnitude": 4.33,
+"spectrum": "K2:III:",
+"destination": false
+},
+{
+"index": 77313,
+"name": "Inquill",
+"constellation": "Ara",
+"magnitude": 6.67,
+"spectrum": "G1Vw...",
+"destination": false
+},
+{
+"index": 78117,
+"name": "Rastaban",
+"constellation": "Dra",
+"magnitude": 2.79,
+"spectrum": "G2II",
+"destination": true
+},
+{
+"index": 78139,
+"name": "Maasym",
+"constellation": "Her",
+"magnitude": 4.41,
+"spectrum": "K3IIIvar",
+"destination": false
+},
+{
+"index": 78141,
+"name": "Lesath",
+"constellation": "Sco",
+"magnitude": 2.7,
+"spectrum": "B2IV",
+"destination": true
+},
+{
+"index": 78250,
+"name": "Yildun",
+"constellation": "UMi",
+"magnitude": 4.35,
+"spectrum": "A1Vn",
+"destination": false
+},
+{
+"index": 78350,
+"name": "Shaula",
+"constellation": "Sco",
+"magnitude": 1.62,
+"spectrum": "B1.5IV+...",
+"destination": true
+},
+{
+"index": 78444,
+"name": "Rasalhague",
+"constellation": "Oph",
+"magnitude": 2.08,
+"spectrum": "A5III",
+"destination": true
+},
+{
+"index": 78624,
+"name": "Sargas",
+"constellation": "Sco",
+"magnitude": 1.86,
+"spectrum": "F1II",
+"destination": true
+},
+{
+"index": 78967,
+"name": "Dziban",
+"constellation": "Dra",
+"magnitude": 4.57,
+"spectrum": "F5IV-V",
+"destination": false
+},
+{
+"index": 78973,
+"name": "Dziban B",
+"constellation": "Dra",
+"magnitude": 5.81,
+"spectrum": "G0V",
+"destination": false
+},
+{
+"index": 79088,
+"name": "Cebalrai",
+"constellation": "Oph",
+"magnitude": 2.76,
+"spectrum": "K2III",
+"destination": true
+},
+{
+"index": 79124,
+"name": "Alruba",
+"constellation": "Dra",
+"magnitude": 5.75,
+"spectrum": "A2V",
+"destination": false
+},
+{
+"index": 79138,
+"name": "Cervantes",
+"constellation": "Ara",
+"magnitude": 5.12,
+"spectrum": "G5V",
+"destination": false
+},
+{
+"index": 79556,
+"name": "Fuyue",
+"constellation": "Sco",
+"magnitude": 3.19,
+"spectrum": "K0/K1III",
+"destination": true
+},
+{
+"index": 79846,
+"name": "Grumium",
+"constellation": "Dra",
+"magnitude": 3.73,
+"spectrum": "K2III",
+"destination": true
+},
+{
+"index": 80060,
+"name": "Eltanin",
+"constellation": "Dra",
+"magnitude": 2.24,
+"spectrum": "K5III",
+"destination": true
+},
+{
+"index": 80155,
+"name": "Barnard's Star",
+"constellation": "Oph",
+"magnitude": 9.54,
+"spectrum": "sdM4",
+"destination": false
+},
+{
+"index": 80576,
+"name": "Pincoya",
+"constellation": "Sgr",
+"magnitude": 9.62,
+"spectrum": "K2",
+"destination": false
+},
+{
+"index": 80769,
+"name": "Alnasl",
+"constellation": "Sgr",
+"magnitude": 2.98,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 81938,
+"name": "Kaus Media",
+"constellation": "Sgr",
+"magnitude": 2.72,
+"spectrum": "K3III",
+"destination": true
+},
+{
+"index": 82009,
+"name": "Alasia",
+"constellation": "Ser",
+"magnitude": 7.95,
+"spectrum": "G5",
+"destination": false
+},
+{
+"index": 82174,
+"name": "Kaus Australis",
+"constellation": "Sgr",
+"magnitude": 1.79,
+"spectrum": "B9.5III",
+"destination": true
+},
+{
+"index": 82311,
+"name": "Fafnir",
+"constellation": "Dra",
+"magnitude": 4.82,
+"spectrum": "K2III",
+"destination": false
+},
+{
+"index": 82449,
+"name": "Kaus Borealis",
+"constellation": "Sgr",
+"magnitude": 2.82,
+"spectrum": "K1IIIb",
+"destination": true
+},
+{
+"index": 83130,
+"name": "Vega",
+"constellation": "Lyr",
+"magnitude": 0.03,
+"spectrum": "A0Vvar",
+"destination": true
+},
+{
+"index": 83574,
+"name": "Struve 2398 A",
+"constellation": "Dra",
+"magnitude": 8.94,
+"spectrum": "K5",
+"destination": false
+},
+{
+"index": 83576,
+"name": "Struve 2398 B",
+"constellation": "Dra",
+"magnitude": 9.7,
+"spectrum": "K5",
+"destination": false
+},
+{
+"index": 83650,
+"name": "Xihe",
+"constellation": "Lyr",
+"magnitude": 6.04,
+"spectrum": "G8",
+"destination": false
+},
+{
+"index": 84148,
+"name": "Ross 154",
+"constellation": "Sgr",
+"magnitude": 10.37,
+"spectrum": "M3.5Ve",
+"destination": false
+},
+{
+"index": 84163,
+"name": "Sheliak",
+"constellation": "Lyr",
+"magnitude": 3.52,
+"spectrum": "A8:V comp SB",
+"destination": true
+},
+{
+"index": 84472,
+"name": "Ainalrami",
+"constellation": "Sgr",
+"magnitude": 4.86,
+"spectrum": "K1II",
+"destination": false
+},
+{
+"index": 84558,
+"name": "Nunki",
+"constellation": "Sgr",
+"magnitude": 2.05,
+"spectrum": "B2.5V",
+"destination": true
+},
+{
+"index": 84596,
+"name": "Kaveh",
+"constellation": "Ser",
+"magnitude": 8.02,
+"spectrum": "G8V",
+"destination": false
+},
+{
+"index": 84645,
+"name": "Alya",
+"constellation": "Ser",
+"magnitude": 4.62,
+"spectrum": "A5V",
+"destination": false
+},
+{
+"index": 84649,
+"name": "Alya B",
+"constellation": "Ser",
+"magnitude": 4.98,
+"spectrum": "A5Vn",
+"destination": false
+},
+{
+"index": 84871,
+"name": "Sulafat",
+"constellation": "Lyr",
+"magnitude": 3.25,
+"spectrum": "B9III",
+"destination": true
+},
+{
+"index": 85163,
+"name": "Ascella",
+"constellation": "Sgr",
+"magnitude": 2.6,
+"spectrum": "A3IV",
+"destination": true
+},
+{
+"index": 85383,
+"name": "Okab",
+"constellation": "Aql",
+"magnitude": 2.99,
+"spectrum": "A0Vn",
+"destination": true
+},
+{
+"index": 85705,
+"name": "Meridiana",
+"constellation": "CrA",
+"magnitude": 4.11,
+"spectrum": "A0/A1V",
+"destination": false
+},
+{
+"index": 85729,
+"name": "Albaldah",
+"constellation": "Sgr",
+"magnitude": 2.88,
+"spectrum": "F2II/III",
+"destination": true
+},
+{
+"index": 85940,
+"name": "Altais",
+"constellation": "Dra",
+"magnitude": 3.07,
+"spectrum": "G9III",
+"destination": true
+},
+{
+"index": 86034,
+"name": "Aladfar",
+"constellation": "Lyr",
+"magnitude": 4.43,
+"spectrum": "B2.5IV",
+"destination": false
+},
+{
+"index": 86183,
+"name": "Gumala",
+"constellation": "Sgr",
+"magnitude": 6.25,
+"spectrum": "F8V",
+"destination": false
+},
+{
+"index": 86627,
+"name": "Belel",
+"constellation": "Sgr",
+"magnitude": 7.55,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 86731,
+"name": "Arkab Prior",
+"constellation": "Sgr",
+"magnitude": 3.96,
+"spectrum": "B9V",
+"destination": true
+},
+{
+"index": 86751,
+"name": "Sika",
+"constellation": "Sgr",
+"magnitude": 7.84,
+"spectrum": "G1V",
+"destination": false
+},
+{
+"index": 86782,
+"name": "Arkab Posterior",
+"constellation": "Sgr",
+"magnitude": 4.27,
+"spectrum": "F2III",
+"destination": false
+},
+{
+"index": 86831,
+"name": "Rukbat",
+"constellation": "Sgr",
+"magnitude": 3.96,
+"spectrum": "B8V",
+"destination": true
+},
+{
+"index": 87208,
+"name": "Anser",
+"constellation": "Vul",
+"magnitude": 4.44,
+"spectrum": "M0 comp",
+"destination": false
+},
+{
+"index": 87357,
+"name": "Albireo",
+"constellation": "Cyg",
+"magnitude": 3.05,
+"spectrum": "K3II+...",
+"destination": true
+},
+{
+"index": 87360,
+"name": "Albireo B",
+"constellation": "Cyg",
+"magnitude": 5.12,
+"spectrum": "B8V",
+"destination": false
+},
+{
+"index": 87478,
+"name": "Uruk",
+"constellation": "Sge",
+"magnitude": 8.97,
+"spectrum": "F8V",
+"destination": false
+},
+{
+"index": 87498,
+"name": "Alsafi",
+"constellation": "Dra",
+"magnitude": 4.67,
+"spectrum": "K0V",
+"destination": false
+},
+{
+"index": 88091,
+"name": "Sham",
+"constellation": "Sge",
+"magnitude": 4.39,
+"spectrum": "G0II",
+"destination": false
+},
+{
+"index": 88446,
+"name": "Fawaris",
+"constellation": "Cyg",
+"magnitude": 2.86,
+"spectrum": "B9.5III",
+"destination": true
+},
+{
+"index": 88544,
+"name": "Tarazed",
+"constellation": "Aql",
+"magnitude": 2.72,
+"spectrum": "K3II",
+"destination": true
+},
+{
+"index": 88878,
+"name": "Altair",
+"constellation": "Aql",
+"magnitude": 0.76,
+"spectrum": "A7IV-V",
+"destination": true
+},
+{
+"index": 89137,
+"name": "Libertas",
+"constellation": "Aql",
+"magnitude": 4.71,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 89229,
+"name": "Alshain",
+"constellation": "Aql",
+"magnitude": 3.71,
+"spectrum": "G8IVvar",
+"destination": true
+},
+{
+"index": 89256,
+"name": "Terebellum",
+"constellation": "Sgr",
+"magnitude": 4.7,
+"spectrum": "G3/G5III",
+"destination": false
+},
+{
+"index": 89466,
+"name": "Cygnus X-1",
+"constellation": "Cyg",
+"magnitude": 8.84,
+"spectrum": "B0Ib",
+"destination": false
+},
+{
+"index": 90879,
+"name": "Chechia",
+"constellation": "Aql",
+"magnitude": 6.44,
+"spectrum": "G5",
+"destination": false
+},
+{
+"index": 91033,
+"name": "Algedi",
+"constellation": "Cap",
+"magnitude": 3.58,
+"spectrum": "G6/G8III",
+"destination": true
+},
+{
+"index": 91244,
+"name": "Alshat",
+"constellation": "Cap",
+"magnitude": 4.77,
+"spectrum": "B9IV",
+"destination": false
+},
+{
+"index": 91278,
+"name": "Dabih",
+"constellation": "Cap",
+"magnitude": 3.05,
+"spectrum": "A5:n",
+"destination": true
+},
+{
+"index": 91374,
+"name": "Sadr",
+"constellation": "Cyg",
+"magnitude": 2.23,
+"spectrum": "F8Ib",
+"destination": true
+},
+{
+"index": 91639,
+"name": "Peacock",
+"constellation": "Pav",
+"magnitude": 1.94,
+"spectrum": "B2IV",
+"destination": true
+},
+{
+"index": 92244,
+"name": "Aldulfin",
+"constellation": "Del",
+"magnitude": 4.03,
+"spectrum": "B6III",
+"destination": false
+},
+{
+"index": 92561,
+"name": "Rotanev",
+"constellation": "Del",
+"magnitude": 3.64,
+"spectrum": "F5IV",
+"destination": true
+},
+{
+"index": 92736,
+"name": "Sualocin",
+"constellation": "Del",
+"magnitude": 3.77,
+"spectrum": "B9V",
+"destination": true
+},
+{
+"index": 92866,
+"name": "Deneb",
+"constellation": "Cyg",
+"magnitude": 1.25,
+"spectrum": "A2Ia",
+"destination": true
+},
+{
+"index": 93225,
+"name": "Aljanah",
+"constellation": "Cyg",
+"magnitude": 2.48,
+"spectrum": "K0III",
+"destination": true
+},
+{
+"index": 93339,
+"name": "Albali",
+"constellation": "Aqr",
+"magnitude": 3.78,
+"spectrum": "A1V",
+"destination": true
+},
+{
+"index": 94174,
+"name": "Musica",
+"constellation": "Del",
+"magnitude": 5.51,
+"spectrum": "G6III:",
+"destination": false
+},
+{
+"index": 94980,
+"name": "Polaris Australis",
+"constellation": "Oct",
+"magnitude": 5.45,
+"spectrum": "F0III",
+"destination": false
+},
+{
+"index": 95341,
+"name": "Solaris",
+"constellation": "Peg",
+"magnitude": 9.78,
+"spectrum": "K5",
+"destination": false
+},
+{
+"index": 95530,
+"name": "Kitalpha",
+"constellation": "Equ",
+"magnitude": 3.92,
+"spectrum": "G0III+...",
+"destination": true
+},
+{
+"index": 95623,
+"name": "Lacaille 8760",
+"constellation": "Mic",
+"magnitude": 6.69,
+"spectrum": "M1/M2V",
+"destination": false
+},
+{
+"index": 95727,
+"name": "Alderamin",
+"constellation": "Cep",
+"magnitude": 2.45,
+"spectrum": "A7IV-V",
+"destination": true
+},
+{
+"index": 96484,
+"name": "Alfirk",
+"constellation": "Cep",
+"magnitude": 3.23,
+"spectrum": "B2IIIv SB",
+"destination": true
+},
+{
+"index": 96708,
+"name": "Sadalsuud",
+"constellation": "Aqr",
+"magnitude": 2.9,
+"spectrum": "G0Ib",
+"destination": true
+},
+{
+"index": 97167,
+"name": "Bunda",
+"constellation": "Aqr",
+"magnitude": 4.68,
+"spectrum": "A7V",
+"destination": false
+},
+{
+"index": 97200,
+"name": "Sāmaya",
+"constellation": "PsA",
+"magnitude": 8.56,
+"spectrum": "F7V",
+"destination": false
+},
+{
+"index": 97343,
+"name": "Nashira",
+"constellation": "Cap",
+"magnitude": 3.69,
+"spectrum": "A7III:mp...",
+"destination": true
+},
+{
+"index": 97485,
+"name": "Azelfafage",
+"constellation": "Cyg",
+"magnitude": 4.69,
+"spectrum": "B3IV",
+"destination": false
+},
+{
+"index": 97585,
+"name": "Bosona",
+"constellation": "Aqr",
+"magnitude": 8.34,
+"spectrum": "K0",
+"destination": false
+},
+{
+"index": 97643,
+"name": "Enif",
+"constellation": "Peg",
+"magnitude": 2.38,
+"spectrum": "K2Ibvar",
+"destination": true
+},
+{
+"index": 97862,
+"name": "Deneb Algedi",
+"constellation": "Cap",
+"magnitude": 2.85,
+"spectrum": "A5mF2 (IV)",
+"destination": true
+},
+{
+"index": 98346,
+"name": "Aldhanab",
+"constellation": "Gru",
+"magnitude": 3.0,
+"spectrum": "B8III",
+"destination": true
+},
+{
+"index": 98612,
+"name": "Itonda",
+"constellation": "Gru",
+"magnitude": 7.47,
+"spectrum": "G2V:",
+"destination": false
+},
+{
+"index": 99117,
+"name": "Kurhah",
+"constellation": "Cep",
+"magnitude": 4.26,
+"spectrum": "Am",
+"destination": false
+},
+{
+"index": 99259,
+"name": "Sadalmelik",
+"constellation": "Aqr",
+"magnitude": 2.95,
+"spectrum": "G2Ib",
+"destination": true
+},
+{
+"index": 99433,
+"name": "Alnair",
+"constellation": "Gru",
+"magnitude": 1.73,
+"spectrum": "B7IV",
+"destination": true
+},
+{
+"index": 99581,
+"name": "Biham",
+"constellation": "Peg",
+"magnitude": 3.52,
+"spectrum": "A2V",
+"destination": true
+},
+{
+"index": 100117,
+"name": "Ancha",
+"constellation": "Aqr",
+"magnitude": 4.17,
+"spectrum": "G8III-IV",
+"destination": false
+},
+{
+"index": 100481,
+"name": "Sadachbia",
+"constellation": "Aqr",
+"magnitude": 3.86,
+"spectrum": "A0V",
+"destination": true
+},
+{
+"index": 100873,
+"name": "Lionrock",
+"constellation": "Aqr",
+"magnitude": 7.6,
+"spectrum": "G8IV",
+"destination": false
+},
+{
+"index": 100944,
+"name": "Kruger 60",
+"constellation": "Cep",
+"magnitude": 9.59,
+"spectrum": "M2V",
+"destination": false
+},
+{
+"index": 101676,
+"name": "Situla",
+"constellation": "Aqr",
+"magnitude": 5.04,
+"spectrum": "K2III",
+"destination": false
+},
+{
+"index": 101973,
+"name": "Homam",
+"constellation": "Peg",
+"magnitude": 3.41,
+"spectrum": "B8.5V",
+"destination": true
+},
+{
+"index": 102060,
+"name": "Tiaki",
+"constellation": "Gru",
+"magnitude": 2.07,
+"spectrum": "M5III",
+"destination": true
+},
+{
+"index": 102094,
+"name": "Matar",
+"constellation": "Peg",
+"magnitude": 2.93,
+"spectrum": "G2II-III..",
+"destination": true
+},
+{
+"index": 102622,
+"name": "Sadalbari",
+"constellation": "Peg",
+"magnitude": 3.51,
+"spectrum": "M2III",
+"destination": true
+},
+{
+"index": 102968,
+"name": "Skat",
+"constellation": "Aqr",
+"magnitude": 3.27,
+"spectrum": "A3V",
+"destination": true
+},
+{
+"index": 103172,
+"name": "Helvetios",
+"constellation": "Peg",
+"magnitude": 5.45,
+"spectrum": "G5V",
+"destination": false
+},
+{
+"index": 103183,
+"name": "Fomalhaut",
+"constellation": "PsA",
+"magnitude": 1.17,
+"spectrum": "A3V",
+"destination": true
+},
+{
+"index": 103663,
+"name": "Scheat",
+"constellation": "Peg",
+"magnitude": 2.44,
+"spectrum": "M2II-IIIvar",
+"destination": true
+},
+{
+"index": 103671,
+"name": "Fumalsamakah",
+"constellation": "Psc",
+"magnitude": 4.48,
+"spectrum": "B6Ve",
+"destination": false
+},
+{
+"index": 103739,
+"name": "Markab",
+"constellation": "Peg",
+"magnitude": 2.49,
+"spectrum": "B9.5III",
+"destination": true
+},
+{
+"index": 103818,
+"name": "Lacaille 9352",
+"constellation": "PsA",
+"magnitude": 7.35,
+"spectrum": "M2/M3V",
+"destination": false
+},
+{
+"index": 104066,
+"name": "Ebla",
+"constellation": "Psc",
+"magnitude": 8.59,
+"spectrum": "K3V",
+"destination": false
+},
+{
+"index": 104882,
+"name": "Danfeng",
+"constellation": "Tuc",
+"magnitude": 11.03,
+"spectrum": "M2",
+"destination": false
+},
+{
+"index": 104916,
+"name": "Salm",
+"constellation": "Peg",
+"magnitude": 4.58,
+"spectrum": "A5V",
+"destination": false
+},
+{
+"index": 105255,
+"name": "Alkarab",
+"constellation": "Peg",
+"magnitude": 4.42,
+"spectrum": "F8IV",
+"destination": false
+},
+{
+"index": 105675,
+"name": "Veritate",
+"constellation": "And",
+"magnitude": 5.22,
+"spectrum": "K0III",
+"destination": false
+},
+{
+"index": 105682,
+"name": "Poerava",
+"constellation": "Tuc",
+"magnitude": 7.82,
+"spectrum": "F7V",
+"destination": false
+},
+{
+"index": 106269,
+"name": "Errai",
+"constellation": "Cep",
+"magnitude": 3.21,
+"spectrum": "K1IV",
+"destination": true
+},
+{
+"index": 107332,
+"name": "Uúba",
+"constellation": "Scl",
+"magnitude": 9.79,
+"spectrum": "G8",
+"destination": false
+},
+{
+"index": 107733,
+"name": "Axólotl",
+"constellation": "Cet",
+"magnitude": 8.23,
+"spectrum": "G2V",
+"destination": false
+},
+{
+"index": 107866,
+"name": "p Eridani",
+"constellation": "Eri",
+"magnitude": 5.8,
+"spectrum": "K2 V",
+"destination": false
+},
+{
+"index": 108265,
+"name": "Castor B",
+"constellation": "Gem",
+"magnitude": 2.85,
+"spectrum": "A m",
+"destination": true
+},
+{
+"index": 108295,
+"name": "Kaewkosin",
+"constellation": "Cnc",
+"magnitude": 12.33,
+"spectrum": "m",
+"destination": false
+},
+{
+"index": 108307,
+"name": "Maru",
+"constellation": "Vol",
+"magnitude": 13.92,
+"spectrum": "DQ5",
+"destination": false
+},
+{
+"index": 108369,
+"name": "Ross 686",
+"constellation": "Hya",
+"magnitude": 12.68,
+"spectrum": "dM4",
+"destination": false
+},
+{
+"index": 108500,
+"name": "Wolf 359",
+"constellation": "Leo",
+"magnitude": 13.45,
+"spectrum": "M6",
+"destination": false
+},
+{
+"index": 108522,
+"name": "Alula Australis",
+"constellation": "UMa",
+"magnitude": 4.33,
+"spectrum": "G0 Ve",
+"destination": false
+},
+{
+"index": 108523,
+"name": "Alula Australis B",
+"constellation": "UMa",
+"magnitude": 4.8,
+"spectrum": "G0 Ve",
+"destination": false
+},
+{
+"index": 108838,
+"name": "Graffias",
+"constellation": "Sco",
+"magnitude": 4.84,
+"spectrum": "F6 IV-V",
+"destination": false
+},
+{
+"index": 108907,
+"name": "Alrakis",
+"constellation": "Dra",
+"magnitude": 5.63,
+"spectrum": "F7 V",
+"destination": false
+},
+{
+"index": 108915,
+"name": "Guniibuu B",
+"constellation": "Oph",
+"magnitude": 5.07,
+"spectrum": "K1 Ve",
+"destination": false
+},
+{
+"index": 108917,
+"name": "Onkaria",
+"constellation": "Oph",
+"magnitude": 14.67,
+"spectrum": "m",
+"destination": false
+},
+{
+"index": 109298,
+"name": "EZ Aqr",
+"constellation": "Aqr",
+"magnitude": 12.66,
+"spectrum": "M5  e",
+"destination": false
+},
+{
+"index": 109365,
+"name": "Ross 248",
+"constellation": "And",
+"magnitude": 12.29,
+"spectrum": "dM6  e",
+"destination": false
+}
+]

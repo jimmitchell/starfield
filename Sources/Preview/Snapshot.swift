@@ -95,7 +95,7 @@ enum Snapshot {
         else { return 1 }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { return 1 }
-        print("Wrote \(path) (GPU \(String(format: "%.2f", gpuMilliseconds)) ms)")
+        print("Wrote \(path) (GPU \(String(format: "%.2f", gpuMilliseconds)) ms) — \(voyage.status)")
         return 0
     }
 }

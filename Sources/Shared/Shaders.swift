@@ -2,7 +2,8 @@
 ///
 /// Keeping the shaders as source means the project builds without Xcode's
 /// optional Metal Toolchain download. Struct layouts here must match
-/// `StarVertex`, `StarUniforms` and `OverlayUniforms` in Swift.
+/// `StarVertex`, `CatalogVertex`, `StarUniforms`, `OverlayUniforms` and
+/// `CloseStarUniforms` in Swift.
 enum Shaders {
     static let source = """
     #include <metal_stdlib>
@@ -13,6 +14,12 @@ enum Shaders {
         float4 colorPhase;  // rgb linear color, w phase
     };
 
+    struct CatalogStar {
+        float4 positionHigh;  // xyz, w flux
+        float4 positionLow;   // xyz
+        float4 colorPhase;    // rgb linear color, w phase
+    };
+
     struct Uniforms {
         float4x4 viewRot;       // world -> camera rotation now
         float4x4 viewRotPrev;   // world -> camera rotation at shutter open
@@ -21,7 +28,9 @@ enum Shaders {
         float4 viewport;        // x,y drawable size (px), z focal length (px), w px per point
         float4 params;          // x style (0 cinematic, 1 classic), y exposure, z fade start, w streak gain
         float4 region;          // rgb tint, w brightness
-        float4 effects;         // x warp 0...1, y density 0...1
+        float4 effects;         // x warp 0...1, y density 0...1, z real sky 0...1, w catalog exposure
+        float4 camHigh;         // xyz absolute camera position (high part), w hidden catalog star A
+        float4 camLow;          // xyz absolute camera position (low part), w hidden catalog star B
     };
 
     struct StarOut {
@@ -35,26 +44,23 @@ enum Shaders {
         float style;
     };
 
+    // What the shared shading needs to know about one star.
+    struct StarInput {
+        float3 rel;             // star relative to camera, world units
+        float dist;
+        float energy;           // brightness before twinkle and fade
+        float3 color;
+        float phase;
+        float fade;
+        float classicSize;      // 1, 2 or 3 points
+        float classicBrightness;
+    };
+
     constant float kNear = 0.05;
 
-    static float3 wrapRelative(float3 p, float3 cam, float box) {
-        float3 r = p - cam;
-        return r - box * floor(r / box + 0.5);
-    }
-
-    // Camera space (looking down -z) to pixels from the drawable center, y up.
-    static bool projectToPixels(float3 v, constant Uniforms& u, thread float2& px) {
-        if (v.z > -kNear) { return false; }
-        px = v.xy * (u.viewport.z / -v.z);
-        return true;
-    }
-
-    vertex StarOut starVertex(uint vid [[vertex_id]],
-                              uint iid [[instance_id]],
-                              constant Star* stars [[buffer(0)]],
-                              constant Uniforms& u [[buffer(1)]]) {
+    static StarOut culled(constant Uniforms& u) {
         StarOut o;
-        o.position = float4(4.0, 4.0, 0.0, 1.0);   // off screen = culled
+        o.position = float4(4.0, 4.0, 0.0, 1.0);   // off screen
         o.local = float2(0.0);
         o.halfLen = 0.0;
         o.sigma = 1.0;
@@ -62,33 +68,32 @@ enum Shaders {
         o.coreColor = float3(0.0);
         o.haloColor = float3(0.0);
         o.style = u.params.x;
+        return o;
+    }
 
-        Star s = stars[iid];
-        float phase = s.colorPhase.w;
-        // Sparse regions draw only part of the field.
-        if (fract(phase * 97.31 + 0.137) > u.effects.y) { return o; }
+    // Camera space (looking down -z) to pixels from the drawable center, y up.
+    static bool projectToPixels(float3 v, constant Uniforms& u, float nearLimit, thread float2& px) {
+        if (v.z > -nearLimit) { return false; }
+        px = v.xy * (u.viewport.z / -v.z);
+        return true;
+    }
 
-        float box = u.camPos.w;
-        float halfBox = box * 0.5;
-        float3 rel = wrapRelative(s.posLum.xyz, u.camPos.xyz, box);
-        float dist = length(rel);
-
-        // Fade stars in from the distance so the repeating box never pops.
-        float fade = 1.0 - smoothstep(halfBox * u.params.z, halfBox * 0.97, dist);
-        if (fade <= 0.0) { return o; }
-
-        float3 v = (u.viewRot * float4(rel, 0.0)).xyz;
+    static StarOut shadeStar(uint vid, StarInput s, constant Uniforms& u) {
+        StarOut o = culled(u);
+        float3 v = (u.viewRot * float4(s.rel, 0.0)).xyz;
+        // Very close stars (in the catalog) need a near limit that scales with distance.
+        float nearLimit = min(kNear, s.dist * 0.01);
         float2 p1;
-        if (!projectToPixels(v, u, p1)) { return o; }
+        if (!projectToPixels(v, u, nearLimit, p1)) { return o; }
 
         float ps = u.viewport.w;
         float warp = u.effects.x;
         bool classic = u.params.x > 0.5;
         float2 p0 = p1;
-        float3 vPrev = (u.viewRotPrev * float4(rel + u.camDelta.xyz, 0.0)).xyz;
+        float3 vPrev = (u.viewRotPrev * float4(s.rel + u.camDelta.xyz, 0.0)).xyz;
         float2 projectedPrev;
         // Stars almost beside the camera project to huge distances; skip their streaks.
-        bool hasPrev = vPrev.z < -1.0 && projectToPixels(vPrev, u, projectedPrev);
+        bool hasPrev = vPrev.z < -max(nearLimit, s.dist * 0.02) && projectToPixels(vPrev, u, nearLimit, projectedPrev);
         if (hasPrev) {
             float2 back = projectedPrev - p1;
             float maxLen = u.viewport.y * 0.6;
@@ -100,9 +105,8 @@ enum Shaders {
         if (classic) {
             // White squares that grow as they approach, snapped to the pixel grid.
             // In warp they stretch into hard-edged lines.
-            float nearness = 1.0 - dist / halfBox;
-            float size = dist < 45.0 ? 3.0 : (dist < 160.0 ? 2.0 : 1.0);
-            float brightness = fade * clamp(0.25 + nearness * 1.1, 0.0, 1.0);
+            if (s.classicBrightness < 0.03) { return o; }
+            float size = s.classicSize;
             float halfSize = size * 0.5;
             float2 snapped = floor(p1 / ps) * ps + (fmod(size, 2.0) > 0.5 ? 0.5 * ps : 0.0);
             p1 = snapped;
@@ -111,7 +115,7 @@ enum Shaders {
                 p0 = p1 + (projectedPrev - p1) * warp * 0.5;
             }
             o.sigma = halfSize;
-            o.coreColor = float3(brightness);
+            o.coreColor = float3(s.classicBrightness);
             ext = halfSize + 1.0;
         } else {
             if (hasPrev) {
@@ -119,12 +123,11 @@ enum Shaders {
             }
 
             float t = u.camDelta.w;
+            float phase = s.phase;
             float twinkleRate = 0.7 + fract(phase * 7.13) * 2.3;
             float twinkle = 1.0 + 0.22 * sin(t * twinkleRate + phase * 6.2831853)
                                 * sin(t * twinkleRate * 0.37 + phase * 17.0);
-
-            float energy = u.params.y * u.region.w * s.posLum.w / max(dist * dist, 1.0);
-            energy = min(energy, 60.0) * fade * twinkle;
+            float energy = min(s.energy, 60.0) * s.fade * twinkle;
 
             // Keep faint stars about one device pixel wide on any display.
             float sigmaMin = max(0.3, 0.6 / ps);
@@ -139,7 +142,7 @@ enum Shaders {
             peak = 1.6 * (1.0 - exp(-peak / 1.6));
             if (peak < 0.0025) { return o; }
 
-            float3 color = clamp(s.colorPhase.rgb * u.region.rgb, 0.0, 1.0);
+            float3 color = s.color;
             // Blue shift in hyperspace.
             color = mix(color, float3(0.62, 0.78, 1.0), warp * 0.6);
             float haloAmount = 0.3 * smoothstep(0.5, 14.0, energy);
@@ -170,6 +173,67 @@ enum Shaders {
         return o;
     }
 
+    // Procedural stars in a box that repeats in every direction.
+    vertex StarOut starVertex(uint vid [[vertex_id]],
+                              uint iid [[instance_id]],
+                              constant Star* stars [[buffer(0)]],
+                              constant Uniforms& u [[buffer(1)]]) {
+        Star star = stars[iid];
+        float phase = star.colorPhase.w;
+        // Sparse regions draw only part of the field.
+        if (fract(phase * 97.31 + 0.137) > u.effects.y) { return culled(u); }
+
+        float box = u.camPos.w;
+        float halfBox = box * 0.5;
+        float3 rel = star.posLum.xyz - u.camPos.xyz;
+        rel -= box * floor(rel / box + 0.5);
+        float dist = length(rel);
+        // Fade stars in from the distance so the repeating box never pops.
+        float fade = 1.0 - smoothstep(halfBox * u.params.z, halfBox * 0.97, dist);
+        if (fade <= 0.0) { return culled(u); }
+
+        StarInput s;
+        s.rel = rel;
+        s.dist = dist;
+        s.energy = u.params.y * u.region.w * star.posLum.w / max(dist * dist, 1.0);
+        s.color = clamp(star.colorPhase.rgb * u.region.rgb, 0.0, 1.0);
+        s.phase = phase;
+        s.fade = fade;
+        s.classicSize = dist < 45.0 ? 3.0 : (dist < 160.0 ? 2.0 : 1.0);
+        s.classicBrightness = fade * clamp(0.25 + (1.0 - dist / halfBox) * 1.1, 0.0, 1.0)
+                            * min(u.region.w * 2.0, 1.0);
+        return shadeStar(vid, s, u);
+    }
+
+    // Real stars from the catalog, at absolute positions.
+    vertex StarOut catalogVertex(uint vid [[vertex_id]],
+                                 uint iid [[instance_id]],
+                                 constant CatalogStar* stars [[buffer(0)]],
+                                 constant Uniforms& u [[buffer(1)]]) {
+        float visibility = u.effects.z;
+        if (visibility <= 0.0) { return culled(u); }
+        // Stars drawn as discs by the close-star pass are skipped here.
+        float index = float(iid);
+        if (index == u.camHigh.w || index == u.camLow.w) { return culled(u); }
+
+        CatalogStar star = stars[iid];
+        float3 rel = (star.positionHigh.xyz - u.camHigh.xyz) + (star.positionLow.xyz - u.camLow.xyz);
+        float dist = length(rel);
+        float energy = u.effects.w * visibility * star.positionHigh.w / max(dist * dist, 1e-20);
+        if (energy < 0.004) { return culled(u); }
+
+        StarInput s;
+        s.rel = rel;
+        s.dist = dist;
+        s.energy = energy;
+        s.color = star.colorPhase.rgb;
+        s.phase = star.colorPhase.w;
+        s.fade = 1.0;
+        s.classicSize = energy > 8.0 ? 3.0 : (energy > 1.2 ? 2.0 : 1.0);
+        s.classicBrightness = clamp(sqrt(energy) * 1.2, 0.0, 1.0);
+        return shadeStar(vid, s, u);
+    }
+
     fragment float4 starFragment(StarOut in [[stage_in]]) {
         float along = max(abs(in.local.x) - in.halfLen, 0.0);
         if (in.style > 0.5) {
@@ -178,12 +242,53 @@ enum Shaders {
         }
         float r2 = along * along + in.local.y * in.local.y;
         float core = exp(-r2 / (2.0 * in.sigma * in.sigma));
-        float halo = exp(-sqrt(r2) / in.haloRadius);
-        // Streaks are brightest at the star's current position (+x) and fade toward the tail.
-        float taper = in.halfLen > 0.01
-            ? mix(0.15, 1.35, smoothstep(-in.halfLen, in.halfLen, in.local.x))
-            : 1.0;
+        // The quad extends five halo radii; shift the falloff so it reaches zero
+        // there instead of leaving a faint rectangular edge.
+        float halo = max(exp(-sqrt(r2) / in.haloRadius) - 0.0067, 0.0);
+        // Streaks are brightest at the star's current position (+x) and fade toward
+        // the tail. Short streaks get little taper, so a star barely moving stays round.
+        float along01 = smoothstep(-in.halfLen - in.sigma, in.halfLen + in.sigma, in.local.x);
+        float taper = mix(1.0, mix(0.15, 1.35, along01), clamp(in.halfLen / (in.sigma * 3.0), 0.0, 1.0));
         return float4((in.coreColor * core + in.haloColor * halo) * taper, 1.0);
+    }
+
+    // Full-screen passes share this vertex shader (one oversized triangle).
+    struct ScreenOut {
+        float4 position [[position]];
+    };
+
+    vertex ScreenOut screenVertex(uint vid [[vertex_id]]) {
+        float2 corner = float2((vid << 1) & 2, vid & 2);
+        ScreenOut o;
+        o.position = float4(corner * 2.0 - 1.0, 0.0, 1.0);
+        return o;
+    }
+
+    // A star close enough to show a disc: limb-darkened surface, corona and glare.
+    // Output alpha is the disc's coverage, so the disc hides the stars behind it.
+    struct CloseStarUniforms {
+        float4 center;      // xy pixels (top-left origin), z disc radius (px), w glare
+        float4 color;       // rgb linear, w corona strength
+        float4 viewport;    // x,y drawable size, z minimum corona scale (px)
+    };
+
+    fragment float4 closeStarFragment(ScreenOut in [[stage_in]],
+                                      constant CloseStarUniforms& u [[buffer(0)]]) {
+        float d = length(in.position.xy - u.center.xy);
+        float radius = max(u.center.z, 0.5);
+        float r = d / radius;
+        float coverage = clamp(radius - d + 0.5, 0.0, 1.0);
+        float mu = sqrt(max(1.0 - r * r, 0.0));
+        // Limb darkening: the edge of the disc is dimmer and redder than the center.
+        float limb = 0.3 + 0.7 * pow(mu, 0.6);
+        float3 surface = mix(u.color.rgb * float3(1.0, 0.85, 0.7), mix(u.color.rgb, float3(1.0), 0.45), mu) * limb * 1.05;
+        // Corona measured in disc radii, but never thinner than a few pixels so a
+        // small disc still glows like the point star it replaces.
+        float outside = max(d - radius, 0.0) / max(radius, u.viewport.z);
+        float corona = (exp(-outside * 3.0) * 0.55 + exp(-outside * 0.6) * 0.12) * u.color.w;
+        float glare = u.center.w * (exp(-d / (u.viewport.y * 0.08)) * 0.6 + exp(-d / (u.viewport.y * 0.35)) * 0.25);
+        float3 light = u.color.rgb * (corona + glare) * (1.0 - coverage);
+        return float4(surface * coverage + light, coverage);
     }
 
     // Full-screen light: the glow gathering ahead during a warp, and the arrival flash.
@@ -193,18 +298,7 @@ enum Shaders {
         float4 glowCenter;  // xy pixels (top-left origin), z radius (px), w 1 if the glow is in view
     };
 
-    struct OverlayOut {
-        float4 position [[position]];
-    };
-
-    vertex OverlayOut overlayVertex(uint vid [[vertex_id]]) {
-        float2 corner = float2((vid << 1) & 2, vid & 2);
-        OverlayOut o;
-        o.position = float4(corner * 2.0 - 1.0, 0.0, 1.0);
-        return o;
-    }
-
-    fragment float4 overlayFragment(OverlayOut in [[stage_in]],
+    fragment float4 overlayFragment(ScreenOut in [[stage_in]],
                                     constant OverlayUniforms& u [[buffer(0)]]) {
         float2 d = in.position.xy - u.glowCenter.xy;
         float r = length(d) / u.glowCenter.z;

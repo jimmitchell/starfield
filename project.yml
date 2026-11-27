@@ -28,6 +28,9 @@ targets:
     sources:
       - Sources/Shared
       - Sources/Saver
+      - path: Resources/Catalog
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Starfield
@@ -44,6 +47,9 @@ targets:
     sources:
       - Sources/Shared
       - Sources/Preview
+      - path: Resources/Catalog
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Starfield Preview
