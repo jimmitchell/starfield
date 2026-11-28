@@ -897,11 +897,9 @@ enum Shaders {
     // picking up glow wherever a path crosses the disk. The disk's far side
     // shows above and below the shadow, and the side turning toward the
     // ship is brighter and bluer.
-    fragment float4 diskFragment(ScreenOut in [[stage_in]],
-                                 constant DiskUniforms& u [[buffer(0)]],
-                                 texture3d<float> noise [[texture(0)]]) {
+    // One light path back from the camera through pixel position `px`.
+    static float4 traceDisk(float2 px, constant DiskUniforms& u, texture3d<float> noise) {
         constexpr sampler s(address::repeat, filter::linear);
-        float2 px = in.position.xy - u.viewport.xy * 0.5;
         float3 dirCam = normalize(float3(px.x, -px.y, -u.viewport.z));
         float3 v = normalize((u.cameraToHole * float4(dirCam, 0.0)).xyz);
         float3 p = u.origin.xyz;
@@ -962,6 +960,17 @@ enum Shaders {
             if (dot(p, p) > start * start * 1.1 && dot(p, v) > 0.0) { break; }
         }
         return float4(light, 1.0 - transmit);
+    }
+
+    // Four paths per texel: lensing squeezes much of the disk into the thin
+    // arches around the shadow, and a single path per texel turns its
+    // streaks into speckle there.
+    fragment float4 diskFragment(ScreenOut in [[stage_in]],
+                                 constant DiskUniforms& u [[buffer(0)]],
+                                 texture3d<float> noise [[texture(0)]]) {
+        float2 px = in.position.xy - u.viewport.xy * 0.5;
+        return (traceDisk(px + float2(-0.25, -0.25), u, noise) + traceDisk(px + float2(0.25, -0.25), u, noise)
+              + traceDisk(px + float2(-0.25, 0.25), u, noise) + traceDisk(px + float2(0.25, 0.25), u, noise)) * 0.25;
     }
 
     fragment float4 cometFragment(CometOut in [[stage_in]]) {
