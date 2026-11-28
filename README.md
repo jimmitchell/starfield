@@ -30,9 +30,15 @@ Macs. To remove it, Control-click it in the screen saver list and choose
 
 Screen savers don't update themselves. When a newer version is out, the
 Options sheet shows a **Version x.y.z is available** link to the download;
-install it the same way, and it replaces the old one. To get an email for each
-new release, click **Watch › Custom › Releases** at the top of this page (you
-need a GitHub account).
+install it the same way, and it replaces the old one. Then quit and reopen
+System Settings so the new version loads.
+
+If the old version still shows, log out and back in (or restart your Mac).
+macOS keeps a screen saver loaded in the background, and quitting System
+Settings doesn't always unload it.
+
+To get an email for each new release, click **Watch › Custom › Releases** at
+the top of this page (you need a GitHub account).
 
 ## Options
 
