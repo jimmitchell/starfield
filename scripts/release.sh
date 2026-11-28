@@ -40,5 +40,6 @@ if (( notarize )); then
 fi
 
 ditto -c -k --keepParent "$saver" "$zip"
-shasum -a 256 "$zip" | tee "$zip.sha256"
+# Name the file without its folder, so `shasum -c` works next to a download.
+(cd "$out" && shasum -a 256 "${zip:t}" | tee "${zip:t}.sha256")
 echo "Release: $zip"
