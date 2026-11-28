@@ -53,6 +53,8 @@ final class Journey {
     /// Count a new session and return the seed for its route: a new route
     /// each night, and a different one for each session within the night.
     func beginSession(now: Date = Date()) -> UInt64 {
+        // Pick up any change made elsewhere (starting over from the Options).
+        reload()
         let night = Self.nightKey(for: now)
         if record.lastNight != night {
             record.nights += 1
@@ -81,6 +83,16 @@ final class Journey {
 
     func saw(_ kind: EncounterKind) {
         record.setPieces[kind.rawValue, default: 0] += 1
+    }
+
+    func reload() {
+        defaults.synchronize()
+        if let data = defaults.data(forKey: Self.key),
+           let saved = try? JSONDecoder().decode(Record.self, from: data) {
+            record = saved
+        } else {
+            record = Record()
+        }
     }
 
     func save() {

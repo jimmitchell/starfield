@@ -129,6 +129,8 @@ final class Voyage {
     private static var lastActive: CFTimeInterval = 0
     /// How long the screen saver must be idle before the next start counts as a new session.
     private static let sessionGap: CFTimeInterval = 30
+    /// Set by the host from the Options; read as the flight goes.
+    static var tuning = FlightTuning()
 
     /// Call when a display starts drawing: after a long enough pause, a new
     /// session begins (the saver's process can live across many sessions).
@@ -545,7 +547,7 @@ final class Voyage {
         nextDestination = first
         self.navigator = navigator
         speed = trip?.speed(at: position) ?? speed
-        tripsLeft = 1 + Int.random(in: 2...4, using: &rng)
+        tripsLeft = 1 + Int.random(in: Self.tuning.deepSpace.pick(3...6, 2...4, 1...3), using: &rng)
         phase = .realSky
         region = .home
         post(Describe.sun())
@@ -675,7 +677,7 @@ final class Voyage {
 
     /// A trip to `star`, which about half the time goes by way of one of its planets.
     private func plannedTrip(to star: NamedStar, navigator: inout Navigator, departureEase: Double) -> Trip {
-        if let catalog = StarCatalog.shared, alwaysPlanets || planetMaker.chance(0.5) {
+        if let catalog = StarCatalog.shared, alwaysPlanets || planetMaker.chance(Self.tuning.sights.pick(0.3, 0.5, 0.75)) {
             let arrival = simd_normalize(catalog.star(star).position - position)
             let planet = planetMaker.planet(orbiting: catalog.star(star), named: star.name, arrival: arrival)
             planets.append(planet)
@@ -796,7 +798,7 @@ final class Voyage {
         }
         if current.passed, simd_distance(position, current.center) > current.fadeFar {
             encounter = nil
-            nextEncounterIn = scheduler.gap()
+            nextEncounterIn = scheduler.gap(Self.tuning.sights)
         } else {
             encounter = current
         }
@@ -887,7 +889,7 @@ final class Voyage {
         switch warpTarget {
         case .deepSpace:
             if phase == .realSky {
-                deepSpaceRemaining = .random(in: 120...240, using: &rng)
+                deepSpaceRemaining = .random(in: 120...240, using: &rng) * Self.tuning.deepSpace.pick(0.5, 1, 1.8)
             }
             phase = .deepSpace
             region = Region.random(differentFrom: region, using: &rng)
@@ -898,10 +900,11 @@ final class Voyage {
             // Often there's something to see the moment the ship arrives.
             encounter = nil
             pendingRegionHop = false
-            if let kind = pendingEncounter ?? (scheduler.chance(0.7) ? scheduler.nextKind() : nil) {
+            let arrivalChance = Self.tuning.sights.pick(0.4, 0.7, 0.9)
+            if let kind = pendingEncounter ?? (scheduler.chance(arrivalChance) ? scheduler.nextKind() : nil) {
                 placeEncounter(kind, close: true, runOut: WarpSequence.arrivalRunOut)
             } else {
-                nextEncounterIn = scheduler.gap()
+                nextEncounterIn = scheduler.gap(Self.tuning.sights)
             }
             pendingEncounter = nil
         case .home:
@@ -931,7 +934,7 @@ final class Voyage {
             if let trip { announce(trip) }
             previousStar = nil
             encounter = nil
-            tripsLeft = Int.random(in: 2...4, using: &rng)
+            tripsLeft = Int.random(in: Self.tuning.deepSpace.pick(3...6, 2...4, 1...3), using: &rng)
             phase = .realSky
             region = .home
         }

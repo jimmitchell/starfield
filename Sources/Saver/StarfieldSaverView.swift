@@ -100,6 +100,7 @@ final class StarfieldSaverView: ScreenSaverView {
         let settings = StarfieldSettings(defaults: defaults)
         metalView.style = settings.style
         metalView.showsCaptions = settings.captions
+        Voyage.tuning = settings.flight
     }
 
     // MARK: Options
@@ -107,7 +108,8 @@ final class StarfieldSaverView: ScreenSaverView {
     override var hasConfigureSheet: Bool { true }
 
     override var configureSheet: NSWindow? {
-        let controller = ConfigureSheetController(settings: StarfieldSettings(defaults: defaults)) { [weak self] settings in
+        let controller = ConfigureSheetController(settings: StarfieldSettings(defaults: defaults),
+                                                  journey: Journey(defaults: defaults)) { [weak self] settings in
             guard let self else { return }
             settings.save(to: self.defaults)
             self.applySettings()

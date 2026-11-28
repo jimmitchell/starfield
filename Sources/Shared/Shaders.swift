@@ -31,6 +31,7 @@ enum Shaders {
         float4 effects;         // x warp 0...1, y density 0...1, z real sky 0...1, w catalog exposure
         float4 camHigh;         // xyz absolute camera position (high part), w hidden catalog star A
         float4 camLow;          // xyz absolute camera position (low part), w hidden catalog star B
+        float4 hiddenWeight;    // x how much star A is drawn as a disc instead (0...1), y the same for B
     };
 
     struct StarOut {
@@ -133,9 +134,16 @@ enum Shaders {
             float sigmaMin = max(0.3, 0.6 / ps);
             float sigma = clamp(sigmaMin + 0.45 * sqrt(energy), sigmaMin, 3.2);
             float lenPts = length(p1 - p0) / ps;
-            // Spread a streak's light along its length so motion doesn't add energy.
-            // In hyperspace streaks keep more of their light so the tunnel reads.
-            float spread = (sigma * 2.5) / (sigma * 2.5 + lenPts);
+            // Spread a streak's light along its length so fast motion doesn't add
+            // energy. Short streaks (a gentle turn, the ship setting off) keep their
+            // full brightness: the eye follows a moving star and expects it to stay
+            // as bright, so dimming it reads as a flicker. In hyperspace streaks
+            // keep more of their light so the tunnel reads.
+            // Longer streaks dim only gently (the cube root of a full spread),
+            // so stars don't fade as the ship picks up speed; the taper below
+            // keeps a long streak from reading as a solid bar.
+            float allowance = max(sigma * 3.0, 4.0);
+            float spread = pow((sigma * 2.5) / (sigma * 2.5 + max(lenPts - allowance, 0.0)), 0.33);
             spread = mix(spread, sqrt(spread), warp);
             float peak = energy / (sigma * sigma * 1.6) * spread * (1.0 + warp * 1.5);
             // Soft shoulder so brilliant stars keep a rounded hot core instead of clipping flat.
@@ -212,15 +220,20 @@ enum Shaders {
                                  constant Uniforms& u [[buffer(1)]]) {
         float visibility = u.effects.z;
         if (visibility <= 0.0) { return culled(u); }
-        // Stars drawn as discs by the close-star pass are skipped here.
+        // Stars drawn as discs by the close-star pass fade out here as their
+        // discs fade in, so the change from point to disc is seamless.
         float index = float(iid);
-        if (index == u.camHigh.w || index == u.camLow.w) { return culled(u); }
+        float pointWeight = 1.0;
+        if (index == u.camHigh.w) { pointWeight = 1.0 - u.hiddenWeight.x; }
+        if (index == u.camLow.w) { pointWeight = 1.0 - u.hiddenWeight.y; }
+        if (pointWeight <= 0.001) { return culled(u); }
 
         CatalogStar star = stars[iid];
         float3 rel = (star.positionHigh.xyz - u.camHigh.xyz) + (star.positionLow.xyz - u.camLow.xyz);
         float dist = length(rel);
         float energy = u.effects.w * visibility * star.positionHigh.w / max(dist * dist, 1e-20);
         if (energy < 0.004) { return culled(u); }
+        energy = min(energy, 60.0) * pointWeight;
 
         StarInput s;
         s.rel = rel;
@@ -269,7 +282,7 @@ enum Shaders {
     struct CloseStarUniforms {
         float4 center;      // xy pixels (top-left origin), z disc radius (px), w glare
         float4 color;       // rgb linear, w corona strength
-        float4 viewport;    // x,y drawable size, z minimum corona scale (px)
+        float4 viewport;    // x,y drawable size, z minimum corona scale (px), w how much of the disc to draw
     };
 
     fragment float4 closeStarFragment(ScreenOut in [[stage_in]],
@@ -286,9 +299,12 @@ enum Shaders {
         // small disc still glows like the point star it replaces.
         float outside = max(d - radius, 0.0) / max(radius, u.viewport.z);
         float corona = (exp(-outside * 3.0) * 0.55 + exp(-outside * 0.6) * 0.12) * u.color.w;
-        float glare = u.center.w * (exp(-d / (u.viewport.y * 0.08)) * 0.6 + exp(-d / (u.viewport.y * 0.35)) * 0.25);
+        // Mostly a glow close around the star; only a faint veil reaches across
+        // the view, so the sky doesn't visibly darken when the star is left behind.
+        float glare = u.center.w * (exp(-d / (u.viewport.y * 0.08)) * 0.6 + exp(-d / (u.viewport.y * 0.3)) * 0.05);
         float3 light = u.color.rgb * (corona + glare) * (1.0 - coverage);
-        return float4(surface * coverage + light, coverage);
+        // Cross-faded with the point-star version of the same star while small.
+        return float4(surface * coverage + light, coverage) * u.viewport.w;
     }
 
     // Full-screen light: the glow gathering ahead during a warp, and the arrival flash.

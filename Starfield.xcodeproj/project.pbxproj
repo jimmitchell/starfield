@@ -33,6 +33,7 @@
 		9538CFAD26606ADF128FE601 /* WindowOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489677DBF103D3146E241BD /* WindowOffset.swift */; };
 		96FF28EF857F31138A4DCEAA /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8A81AD78F006FD1E7E0AE4 /* Settings.swift */; };
 		A1812948BF965474A661344F /* StarfieldSaverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF366B51E774BECF8478BA8 /* StarfieldSaverView.swift */; };
+		A93A7D9D6A58FE3A1E4C7414 /* thumbnail@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 953B1298C025983907DAC517 /* thumbnail@2x.png */; };
 		AB951122338E2099A5AA7FBB /* Blackbody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831E75C71186384B73CB512D /* Blackbody.swift */; };
 		ADC061BF18E9038CFEB1E758 /* Catalog in Resources */ = {isa = PBXBuildFile; fileRef = B648EA7923742F746FE2F4D8 /* Catalog */; };
 		B323F0F5AC11863363B6BFAD /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662296E240DE91885DAA7DAC /* Captions.swift */; };
@@ -46,6 +47,7 @@
 		D16287A34D4DA0BCFEBB7261 /* ConfigureSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625CA92A69EFF211A9747A89 /* ConfigureSheetController.swift */; };
 		D243A59001E1C61E109102DF /* Catalog in Resources */ = {isa = PBXBuildFile; fileRef = B648EA7923742F746FE2F4D8 /* Catalog */; };
 		E9E5DE42C3B4BF91C6D4FE2D /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 662296E240DE91885DAA7DAC /* Captions.swift */; };
+		EA7B542DA899DF3B25F26447 /* thumbnail.png in Resources */ = {isa = PBXBuildFile; fileRef = 66E0E7F3D84354A546C8C071 /* thumbnail.png */; };
 		FB9A04A2BF6CA334FA8F4274 /* WindowOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489677DBF103D3146E241BD /* WindowOffset.swift */; };
 /* End PBXBuildFile section */
 
@@ -64,11 +66,13 @@
 		6158C2C7BEA4974023700586 /* StarCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarCatalog.swift; sourceTree = "<group>"; };
 		625CA92A69EFF211A9747A89 /* ConfigureSheetController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigureSheetController.swift; sourceTree = "<group>"; };
 		662296E240DE91885DAA7DAC /* Captions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Captions.swift; sourceTree = "<group>"; };
+		66E0E7F3D84354A546C8C071 /* thumbnail.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = thumbnail.png; sourceTree = "<group>"; };
 		744636AD0F33C97FB9F03EAE /* StarfieldMetalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarfieldMetalView.swift; sourceTree = "<group>"; };
 		831E75C71186384B73CB512D /* Blackbody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Blackbody.swift; sourceTree = "<group>"; };
 		8451C38A21D8622847651C38 /* StarfieldRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarfieldRenderer.swift; sourceTree = "<group>"; };
 		84735884974BACE1254C9861 /* Journey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journey.swift; sourceTree = "<group>"; };
 		8606F0CD1416C2E93768CC73 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		953B1298C025983907DAC517 /* thumbnail@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "thumbnail@2x.png"; sourceTree = "<group>"; };
 		966522A3752319ECCB5D3E9E /* Snapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
 		B570A706903E40D5F691C176 /* StarfieldPreview.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StarfieldPreview.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B648EA7923742F746FE2F4D8 /* Catalog */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Catalog; path = Resources/Catalog; sourceTree = SOURCE_ROOT; };
@@ -107,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				B648EA7923742F746FE2F4D8 /* Catalog */,
+				9323DD6F37A6184E25257547 /* Saver */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -118,6 +123,15 @@
 				B570A706903E40D5F691C176 /* StarfieldPreview.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		9323DD6F37A6184E25257547 /* Saver */ = {
+			isa = PBXGroup;
+			children = (
+				66E0E7F3D84354A546C8C071 /* thumbnail.png */,
+				953B1298C025983907DAC517 /* thumbnail@2x.png */,
+			);
+			path = Saver;
 			sourceTree = "<group>";
 		};
 		B8B8C9930DB702EAF0211D33 /* Preview */ = {
@@ -243,6 +257,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				D243A59001E1C61E109102DF /* Catalog in Resources */,
+				EA7B542DA899DF3B25F26447 /* thumbnail.png in Resources */,
+				A93A7D9D6A58FE3A1E4C7414 /* thumbnail@2x.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -332,7 +348,7 @@
 		49DDAE9D90D0655F2B89234C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				COMBINE_HIDPI_IMAGES = YES;
+				COMBINE_HIDPI_IMAGES = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Saver/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -400,7 +416,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = NO;
@@ -415,7 +431,7 @@
 		BF46865E9B3DAB568A10FD44 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				COMBINE_HIDPI_IMAGES = YES;
+				COMBINE_HIDPI_IMAGES = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Saver/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -488,7 +504,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

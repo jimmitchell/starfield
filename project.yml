@@ -9,7 +9,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
@@ -31,11 +31,16 @@ targets:
       - path: Resources/Catalog
         type: folder
         buildPhase: resources
+      # Picture shown in System Settings' screen saver list.
+      - path: Resources/Saver
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Starfield
         PRODUCT_BUNDLE_IDENTIFIER: org.jimmitchell.Starfield
         WRAPPER_EXTENSION: saver
+        # Keep thumbnail.png and thumbnail@2x.png as separate files, as Apple's savers do.
+        COMBINE_HIDPI_IMAGES: NO
         INFOPLIST_FILE: Sources/Saver/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES

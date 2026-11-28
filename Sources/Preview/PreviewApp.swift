@@ -41,6 +41,7 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         starView = StarfieldMetalView(frame: NSRect(x: 0, y: 0, width: 1280, height: 720))
         starView.style = settings.style
         starView.showsCaptions = settings.captions
+        Voyage.tuning = settings.flight
         window = NSWindow(
             contentRect: starView.frame,
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -110,6 +111,17 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         flightMenu.addItem(withTitle: "Show a Set Piece", action: #selector(showSetPiece(_:)), keyEquivalent: "e").target = self
         flightMenu.addItem(withTitle: "Planet at Every Star", action: #selector(togglePlanets(_:)), keyEquivalent: "p").target = self
         flightMenu.addItem(.separator())
+        for (title, key, titles) in [("Sights", 0, ["Fewer Sights", "Normal Sights", "More Sights"]),
+                                     ("Deep Space", 1, ["Less Deep Space", "Balanced", "More Deep Space"])] {
+            let submenu = NSMenu(title: title)
+            for amount in Amount.allCases {
+                let item = submenu.addItem(withTitle: titles[amount.rawValue], action: #selector(chooseAmount(_:)), keyEquivalent: "")
+                item.tag = key * 10 + amount.rawValue
+                item.target = self
+            }
+            flightMenu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = submenu
+        }
+        flightMenu.addItem(.separator())
         flightMenu.addItem(withTitle: "New Session", action: #selector(newSession(_:)), keyEquivalent: "r").target = self
         flightItem.submenu = flightMenu
         main.addItem(flightItem)
@@ -139,6 +151,13 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         Voyage.shared.alwaysPlanets.toggle()
     }
 
+    @objc private func chooseAmount(_ sender: NSMenuItem) {
+        let amount = Amount(rawValue: sender.tag % 10) ?? .normal
+        if sender.tag / 10 == 0 { settings.flight.sights = amount } else { settings.flight.deepSpace = amount }
+        settings.save(to: .standard)
+        Voyage.tuning = settings.flight
+    }
+
     @objc private func toggleCaptions(_ sender: Any?) {
         settings.captions.toggle()
         settings.save(to: .standard)
@@ -165,6 +184,10 @@ final class PreviewAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(chooseStyle(_:)) {
             item.state = item.tag == settings.style.rawValue ? .on : .off
+        }
+        if item.action == #selector(chooseAmount(_:)) {
+            let current = item.tag / 10 == 0 ? settings.flight.sights : settings.flight.deepSpace
+            item.state = current.rawValue == item.tag % 10 ? .on : .off
         }
         if item.action == #selector(toggleCaptions(_:)) {
             item.state = settings.captions ? .on : .off

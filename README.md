@@ -3,12 +3,38 @@
 A macOS screen saver that flies you through the stars, in the spirit of the
 classic Mac screen savers, but with more to see along the way.
 
-**Status:** step 5 of 6. The ship starts in the outer solar
-system, falls past the Sun, and flies between real, named stars. Every few
-minutes it warps out to generated deep space, where it comes across nebulae,
-comets, asteroid fields and black holes, and later returns to a different part
-of the real sky. About half the stars it visits have a giant planet, often ringed. The
-journey carries on from one session to the next, on a new route each night.
+The ship starts in the outer solar system, falls past the Sun, and flies
+between real, named stars. Every few minutes it warps out to generated deep
+space, where it comes across nebulae, comets, asteroid fields and black holes,
+and later returns to a different part of the real sky. About half the stars it
+visits have a giant planet, often ringed. The journey carries on from one
+session to the next, on a new route each night.
+
+![A black hole, its disk bent over and under its shadow](Resources/Saver/thumbnail@2x.png)
+
+## Install
+
+1. Download `Starfield-<version>.zip` from the
+   [latest release](../../releases/latest) and unzip it.
+2. Double-click **Starfield.saver**. System Settings asks whether to install it
+   for you or for all users.
+3. In System Settings › Screen Saver, choose **Starfield**. Click **Options…**
+   to change it.
+
+Releases are signed with a Developer ID and notarized by Apple. Starfield
+needs macOS 14 Sonoma or later and runs natively on Apple silicon and Intel
+Macs. To remove it, Control-click it in the screen saver list and choose
+**Delete "Starfield"**.
+
+## Options
+
+| Option | Choices |
+| --- | --- |
+| Style | **Cinematic** (colored stars, glow, streaks and every sight) or **Classic** (white dots on black) |
+| Sights | **Fewer**, **Normal** or **More** nebulae, comets, asteroid fields, black holes and planets |
+| Deep space | **Less**, **Balanced** or **More** time in generated deep space, versus among real stars |
+| Captions | Off by default. Names each star, planet and sight as the ship passes |
+| Journey | How far the journey has come, and **Start a New Journey…** to set out from the Sun again |
 
 ## Features
 
@@ -67,18 +93,11 @@ journey carries on from one session to the next, on a new route each night.
 Nebulae, comets, asteroids, planets and black holes appear in the Cinematic
 style only; Classic stays plain.
 
-Planned: full Options panel (including starting a journey over); signed
-releases.
+## Building from source
 
-## Requirements
-
-- macOS 14 Sonoma or later
-- To build: Xcode 16 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-  (`brew install xcodegen`)
-
-Shaders are compiled at runtime from source, so Xcode's optional Metal Toolchain isn't needed.
-
-## Build and install
+Needs Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`). Shaders are compiled at runtime from source, so
+Xcode's optional Metal Toolchain isn't needed.
 
 ```sh
 scripts/build.sh            # Debug build of Starfield.saver and Starfield Preview.app
@@ -86,9 +105,24 @@ scripts/build.sh Release    # universal (Apple silicon + Intel) build
 scripts/install.sh          # build and copy Starfield.saver to ~/Library/Screen Savers
 ```
 
-Then choose **Starfield** in System Settings › Screen Saver. To pick a style or turn on
-captions, click **Options…**.
 After reinstalling, quit and reopen System Settings so the new version loads.
+
+### Making a release
+
+```sh
+scripts/release.sh                  # universal build, Developer ID signature, notarization
+scripts/release.sh --skip-notarize  # signed only, for a quick check
+```
+
+The release goes to `build/dist/Starfield-<version>.zip` with its SHA-256.
+Notarization uses credentials saved once in the keychain:
+
+```sh
+xcrun notarytool store-credentials starfield-notary --apple-id <you@example.com> --team-id <TEAMID>
+```
+
+Set `STARFIELD_SIGNING_IDENTITY` or `STARFIELD_NOTARY_PROFILE` to use others.
+The version comes from `MARKETING_VERSION` in `project.yml`.
 
 ## Preview app
 
@@ -141,9 +175,10 @@ A flight is chosen from a seed, so the same options always render the same frame
 | `project.yml` | XcodeGen spec; generates `Starfield.xcodeproj` |
 | `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, set pieces, planets, journey, captions, regions, settings |
 | `Resources/Catalog` | Real star catalog (CC BY-SA 4.0, derived from HYG) |
+| `Resources/Saver` | Thumbnail for System Settings' screen saver list |
 | `Sources/Saver` | `ScreenSaverView` subclass and Options sheet |
 | `Sources/Preview` | Preview app and snapshot mode |
-| `scripts` | Build and install scripts; `make-catalog.py` rebuilds the star catalog |
+| `scripts` | Build, install and release scripts; `make-catalog.py` rebuilds the star catalog |
 
 ### Notes on the macOS screen saver host
 

@@ -124,8 +124,8 @@ struct EncounterScheduler: Sendable {
     }
 
     /// Seconds to wait before the next set piece.
-    mutating func gap() -> Double {
-        .random(in: 15...40, using: &rng)
+    mutating func gap(_ sights: Amount = .normal) -> Double {
+        .random(in: 15...40, using: &rng) * sights.pick(2.2, 1, 0.55)
     }
 
     /// A kind different from the last one when there's a choice.

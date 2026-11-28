@@ -13,6 +13,7 @@ struct StarUniforms {
     var effects: SIMD4<Float>
     var camHigh: SIMD4<Float>
     var camLow: SIMD4<Float>
+    var hiddenWeight: SIMD4<Float>
 }
 
 /// Values for drawing one close star as a disc. Layout must match `CloseStarUniforms` in `Shaders.swift`.
@@ -178,8 +179,9 @@ final class StarfieldRenderer {
         guard var encoder = makePass(target: target, clear: true, depth: nil, commandBuffer: commandBuffer) else { return }
         let discs = classic ? [] : closeStarDiscs(ship: ship, view: view, focal: focal,
                                                   width: width, height: height, pointScale: pointScale)
-        // Catalog stars drawn as discs are hidden from the point-star pass.
+        // Catalog stars drawn as discs fade from the point-star pass as their discs fade in.
         let hidden = discs.map(\.catalogIndex) + [-1, -1]
+        let hiddenWeights = discs.map(\.pointFade) + [0, 0]
 
         var uniforms = StarUniforms(
             viewRot: simd_float4x4(view),
@@ -191,7 +193,8 @@ final class StarfieldRenderer {
             region: SIMD4(ship.region.tint, ship.region.brightness),
             effects: SIMD4(ship.warp, ship.region.density, ship.realSky, StarCatalog.exposure),
             camHigh: SIMD4(ship.positionHigh, hidden[0]),
-            camLow: SIMD4(ship.positionLow, hidden[1])
+            camLow: SIMD4(ship.positionLow, hidden[1]),
+            hiddenWeight: SIMD4(hiddenWeights[0], hiddenWeights[1], 0, 0)
         )
 
         encoder.setRenderPipelineState(context.starPipeline)
@@ -502,7 +505,7 @@ final class StarfieldRenderer {
     /// Close stars big enough on screen to draw as discs, nearest last.
     private func closeStarDiscs(ship: ShipFrame, view: simd_quatf, focal: Float,
                                 width: Float, height: Float, pointScale: Float)
-        -> [(catalogIndex: Float, distance: Float, uniforms: CloseStarUniforms)] {
+        -> [(catalogIndex: Float, distance: Float, pointFade: Float, uniforms: CloseStarUniforms)] {
         let stars = ship.closeStars.sorted { simd_length($0.relative) > simd_length($1.relative) }
         return stars.compactMap { star in
             let distance = simd_length(star.relative)
@@ -511,15 +514,24 @@ final class StarfieldRenderer {
             guard distance > star.radius, -v.z / distance > 0.15 else { return nil }
             let angularRadius = asin(min(star.radius / distance, 1))
             let radiusPx = tan(angularRadius) / (-v.z / distance) * focal
-            // Below a couple of pixels the point-star pass draws it better.
-            guard radiusPx > 2 * pointScale else { return nil }
+            // Small discs cross-fade with the point-star pass, which draws a
+            // tiny star better; there's no visible switch from one to the other.
+            guard radiusPx > 1.5 * pointScale else { return nil }
+            let discWeight = smoothstep(1.5 * pointScale, 5 * pointScale, radiusPx)
+            // The point version lingers until the growing disc is as bright as it was.
+            let pointFade = smoothstep(3 * pointScale, 12 * pointScale, radiusPx)
             let limit = 4 * max(width, height)
             let px = simd_clamp(SIMD2(v.x, v.y) * (focal / -v.z), SIMD2(repeating: -limit), SIMD2(repeating: limit))
-            let glare = smoothstep(2 * pointScale, 90 * pointScale, radiusPx) * 0.4
-            return (Float(star.catalogIndex), distance, CloseStarUniforms(
+            // Glare follows the star's true size (not its stretched projection
+            // near the edge of view) and fades out well before the off-axis
+            // cutoff above, so it never switches off abruptly.
+            let trueRadiusPx = tan(angularRadius) * focal
+            let facing = -v.z / distance
+            let glare = smoothstep(2 * pointScale, 90 * pointScale, trueRadiusPx) * 0.4 * smoothstep(0.15, 0.55, facing)
+            return (Float(star.catalogIndex), distance, pointFade, CloseStarUniforms(
                 center: SIMD4(width / 2 + px.x, height / 2 - px.y, radiusPx, glare),
                 color: SIMD4(star.color, 1),
-                viewport: SIMD4(width, height, 4 * pointScale, 0)
+                viewport: SIMD4(width, height, 4 * pointScale, discWeight)
             ))
         }
     }
