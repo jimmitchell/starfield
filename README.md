@@ -26,6 +26,14 @@ needs macOS 14 Sonoma or later and runs natively on Apple silicon and Intel
 Macs. To remove it, Control-click it in the screen saver list and choose
 **Delete "Starfield"**.
 
+### Updating
+
+Screen savers don't update themselves. When a newer version is out, the
+Options sheet shows a **Version x.y.z is available** link to the download;
+install it the same way, and it replaces the old one. To get an email for each
+new release, click **Watch › Custom › Releases** at the top of this page (you
+need a GitHub account).
+
 ## Options
 
 | Option | Choices |
@@ -35,6 +43,10 @@ Macs. To remove it, Control-click it in the screen saver list and choose
 | Deep space | **Less**, **Balanced** or **More** time in generated deep space, versus among real stars |
 | Captions | Off by default. Names each star, planet and sight as the ship passes |
 | Journey | How far the journey has come, and **Start a New Journey…** to set out from the Sun again |
+
+Each time Options opens, it asks GitHub for the latest release. The request
+carries nothing but Starfield's version number, and the screen saver never
+checks while it's running.
 
 ## Features
 
@@ -202,7 +214,7 @@ A flight is chosen from a seed, so the same options always render the same frame
 | `Sources/Shared` | Renderer, shaders, star catalog, navigator, flight director, set pieces, planets, journey, captions, regions, settings |
 | `Resources/Catalog` | Real star catalog (CC BY-SA 4.0, derived from HYG) |
 | `Resources/Saver` | Thumbnail for System Settings' screen saver list |
-| `Sources/Saver` | `ScreenSaverView` subclass and Options sheet |
+| `Sources/Saver` | `ScreenSaverView` subclass, Options sheet and update check |
 | `Sources/Preview` | Preview app and snapshot mode |
 | `scripts` | Build, install and release scripts; `make-catalog.py` rebuilds the star catalog |
 

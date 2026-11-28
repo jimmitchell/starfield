@@ -15,6 +15,10 @@ final class ConfigureSheetController: NSObject {
                                             target: nil, action: nil)
     private let journeySummary = NSTextField(wrappingLabelWithString: "")
     private let startOver = NSButton(title: "Start a New Journey…", target: nil, action: nil)
+    private let updateButton = LinkButton(title: "", target: nil, action: nil)
+    private var update: UpdateChecker.Release?
+    private let currentVersion = Bundle(for: ConfigureSheetController.self)
+        .infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
     init(settings: StarfieldSettings, journey: Journey, onSave: @escaping (StarfieldSettings) -> Void) {
         self.settings = settings
@@ -28,6 +32,7 @@ final class ConfigureSheetController: NSObject {
         )
         super.init()
         buildContent()
+        checkForUpdate()
     }
 
     private func buildContent() {
@@ -67,10 +72,19 @@ final class ConfigureSheetController: NSObject {
         grid.rowSpacing = 12
         grid.row(at: 4).topPadding = 8
 
-        let version = Bundle(for: Self.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        let credit = NSTextField(labelWithString: "Starfield \(version) · Star data: HYG Database, CC BY-SA 4.0")
+        let credit = NSTextField(labelWithString: "Starfield \(currentVersion) · Star data: HYG Database, CC BY-SA 4.0")
         credit.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         credit.textColor = .tertiaryLabelColor
+
+        // A link under the credit, shown only when a newer version is out.
+        updateButton.isBordered = false
+        updateButton.target = self
+        updateButton.action = #selector(openUpdate(_:))
+        updateButton.isHidden = true
+        let about = NSStackView(views: [credit, updateButton])
+        about.orientation = .vertical
+        about.alignment = .leading
+        about.spacing = 2
 
         let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancel(_:)))
         cancel.keyEquivalent = "\u{1b}"
@@ -78,7 +92,7 @@ final class ConfigureSheetController: NSObject {
         done.keyEquivalent = "\r"
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let footer = NSStackView(views: [credit, spacer, cancel, done])
+        let footer = NSStackView(views: [about, spacer, cancel, done])
         footer.spacing = 12
 
         let stack = NSStackView(views: [grid, footer])
@@ -150,6 +164,33 @@ final class ConfigureSheetController: NSObject {
         }
     }
 
+    // MARK: Updates
+
+    private func checkForUpdate() {
+        let currentVersion = currentVersion
+        Task { [weak self] in
+            guard let release = await UpdateChecker.newerRelease(than: currentVersion) else { return }
+            self?.show(release)
+        }
+    }
+
+    /// Offers `release` with a link that opens its download page.
+    func show(_ release: UpdateChecker.Release) {
+        update = release
+        updateButton.attributedTitle = NSAttributedString(string: "Version \(release.version) is available", attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .foregroundColor: NSColor.linkColor,
+        ])
+        updateButton.toolTip = "Open the download page for Starfield \(release.version)"
+        updateButton.setAccessibilityLabel("Starfield \(release.version) is available. Open the download page")
+        updateButton.isHidden = false
+    }
+
+    @objc private func openUpdate(_ sender: Any?) {
+        guard let url = update?.pageURL else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     @objc private func save(_ sender: Any?) {
         settings.style = StarfieldStyle(rawValue: stylePopUp.selectedTag()) ?? .cinematic
         settings.flight.sights = Amount(rawValue: sightsPopUp.selectedTag()) ?? .normal
@@ -169,5 +210,13 @@ final class ConfigureSheetController: NSObject {
         } else {
             window.close()
         }
+    }
+}
+
+/// A borderless button drawn as a link. Its title sits 2 points in from its
+/// frame, so it reports that inset to line its text up with labels above it.
+private final class LinkButton: NSButton {
+    override var alignmentRectInsets: NSEdgeInsets {
+        NSEdgeInsets(top: 0, left: 2, bottom: 0, right: 0)
     }
 }
